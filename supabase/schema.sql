@@ -20,22 +20,22 @@ alter table public.profiles enable row level security;
 -- Hàm kiểm tra quyền (security definer để dùng được trong chính sách RLS)
 create or replace function public.is_admin() returns boolean
 language sql stable security definer set search_path = public as $$
-  select coalesce((select is_admin from public.profiles where id = auth.uid()), false)
+  select coalesce((select is_admin from public.profiles where id = (select auth.uid())), false)
 $$;
 
 create or replace function public.is_approved() returns boolean
 language sql stable security definer set search_path = public as $$
-  select coalesce((select status = 'approved' from public.profiles where id = auth.uid()), false)
+  select coalesce((select status = 'approved' from public.profiles where id = (select auth.uid())), false)
 $$;
 
 drop policy if exists "doc ho so cua minh hoac quan tri" on public.profiles;
 create policy "doc ho so cua minh hoac quan tri" on public.profiles
-  for select using (id = auth.uid() or public.is_admin());
+  for select to authenticated using (id = (select auth.uid()) or public.is_admin());
 
 -- Chỉ quản trị viên được sửa hồ sơ (duyệt, khóa, bật AI). Người dùng không tự duyệt mình được.
 drop policy if exists "quan tri sua ho so" on public.profiles;
 create policy "quan tri sua ho so" on public.profiles
-  for update using (public.is_admin()) with check (public.is_admin());
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
 
 -- Tự tạo hồ sơ "chờ duyệt" khi có người đăng ký
 create or replace function public.handle_new_user() returns trigger
@@ -70,8 +70,8 @@ alter table public.docs enable row level security;
 -- Chỉ chủ dữ liệu, và chỉ khi tài khoản đã được duyệt, mới đọc/ghi được
 drop policy if exists "du lieu cua minh" on public.docs;
 create policy "du lieu cua minh" on public.docs
-  for all using (user_id = auth.uid() and public.is_approved())
-  with check (user_id = auth.uid() and public.is_approved());
+  for all to authenticated using (user_id = (select auth.uid()) and public.is_approved())
+  with check (user_id = (select auth.uid()) and public.is_approved());
 
 -- 3) Đếm lượt dùng AI mỗi ngày (giới hạn chi phí)
 create table if not exists public.ai_usage (
@@ -97,6 +97,9 @@ end $$;
 
 revoke all on function public.ai_use_today() from public, anon;
 grant execute on function public.ai_use_today() to authenticated;
+revoke all on function public.is_admin() from public, anon;
+revoke all on function public.is_approved() from public, anon;
+revoke all on function public.handle_new_user() from public, anon, authenticated;
 
 -- Quyền truy cập API cho người đã đăng nhập (cần khi project tắt "Grant API access to new tables automatically").
 -- Ai được đọc/ghi dòng nào vẫn do các chính sách RLS ở trên quyết định.
