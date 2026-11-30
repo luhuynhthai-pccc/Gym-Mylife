@@ -12,6 +12,7 @@ Gym-Mylife/
 ├─ config.js                         điền địa chỉ + khóa công khai Supabase
 ├─ README.md                         file này
 └─ supabase/
+   ├─ config.toml                    cấu hình hàm cho Supabase CLI
    ├─ schema.sql                     bảng dữ liệu + quy tắc bảo mật (chạy 1 lần)
    └─ functions/ai-analyze/index.ts  hàm gọi AI (tùy chọn)
 ```
@@ -72,18 +73,19 @@ Mỗi lần sửa file trên GitHub, trang tự cập nhật sau khoảng 1 phú
 
 ## Phần D. Bật AI phân tích (tùy chọn, có phí theo lượt dùng)
 
+Hàm `ai-analyze` **đã được deploy sẵn** trên project Supabase `gym-mylife` (đã tắt "Verify JWT with legacy secret", vì hàm tự kiểm tra đăng nhập). Hiện hàm trả về `not_configured` vì chưa có khóa. Để bật:
+
 1. https://console.anthropic.com → tạo tài khoản → nạp credit → **API Keys → Create Key**, copy khóa.
-2. Supabase → **Edge Functions** → **Deploy a new function → Via Editor** → đặt tên đúng `ai-analyze` → xóa mã mẫu, dán toàn bộ `supabase/functions/ai-analyze/index.ts` → **Deploy**.
-3. **Edge Functions → Secrets** → thêm:
+2. Supabase → **Edge Functions → Secrets** → thêm:
    | Tên | Giá trị | Bắt buộc |
    |---|---|---|
    | `ANTHROPIC_API_KEY` | khóa vừa tạo | Có |
    | `AI_DAILY_LIMIT` | số lần phân tích / người / ngày, mặc định `10` | Không |
    | `AI_MODEL` | mặc định `claude-sonnet-5-5` | Không |
    | `ALLOWED_ORIGIN` | `https://luhuynhthai-pccc.github.io` (chỉ cho app của bạn gọi) | Nên có |
-4. Trong app, tab **Duyệt** → **Bật AI** cho từng người. Chi phí AI tính vào tài khoản Anthropic của bạn, nên chỉ bật cho người bạn muốn chi trả. Giới hạn lượt/ngày giúp không bị dùng quá tay.
+3. Trong app, **Hồ sơ → Duyệt tài khoản** → **Bật AI** cho từng người. Chi phí AI tính vào tài khoản Anthropic của bạn; giới hạn lượt/ngày giúp không bị dùng quá tay.
 
-Dùng Supabase CLI thì thay bước 2 bằng: `supabase functions deploy ai-analyze`.
+Khi sửa mã hàm: dán lại `supabase/functions/ai-analyze/index.ts` vào Supabase → Edge Functions → ai-analyze → **Code** → Deploy, hoặc dùng CLI `supabase functions deploy ai-analyze` (đọc `supabase/config.toml`).
 
 ## Vận hành hằng ngày
 
