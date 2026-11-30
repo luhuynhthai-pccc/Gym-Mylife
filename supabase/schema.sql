@@ -98,6 +98,14 @@ end $$;
 revoke all on function public.ai_use_today() from public, anon;
 grant execute on function public.ai_use_today() to authenticated;
 
+-- Quyền truy cập API cho người đã đăng nhập (cần khi project tắt "Grant API access to new tables automatically").
+-- Ai được đọc/ghi dòng nào vẫn do các chính sách RLS ở trên quyết định.
+grant usage on schema public to authenticated;
+grant select, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.docs to authenticated;
+grant execute on function public.is_admin() to authenticated;
+grant execute on function public.is_approved() to authenticated;
+
 -- 4) Kho ảnh tiến độ (riêng tư; mỗi người một thư mục theo id tài khoản)
 insert into storage.buckets (id, name, public)
 values ('photos', 'photos', false)
