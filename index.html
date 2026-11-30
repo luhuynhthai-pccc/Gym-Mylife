@@ -888,34 +888,21 @@ function exportFile(kind){
   if(kind==='food'){const r=[['ngay','bua','mon','khau_phan','so_phan','kcal','protein_g','carb_g','fat_g','tien_vnd']];for(const k of ks)for(const e of S.days[k]||[]){const q=num(e.q);r.push([k,e.meal,e.name,e.unit,q,Math.round(num(e.k)*q),g1n(num(e.p)*q),g1n(num(e.cb)*q),g1n(num(e.f)*q),Math.round(num(e.c)*q)])}name='an-uong_'+stamp+'.csv';data=csv(r)}
   else if(kind==='wo'){const r=[['ngay','nhom_co','bai_tap','kieu','set','so_lan','kg','1rm_uoc_tinh','phut','km','do_doc']];for(const k of ks)for(const l of woOf(k)){if(l.t==='c')r.push([k,l.g,l.name,'cardio','','','','',num(l.min),num(l.km),num(l.inc)]);else(l.sets||[]).forEach((s,i)=>r.push([k,l.g,l.name,'ta',i+1,num(s.r),num(s.kg),g1n(e1(s)),'','','']))}name='tap-luyen_'+stamp+'.csv';data=csv(r)}
   else if(kind==='day'){const r=[['ngay','kcal','protein_g','carb_g','fat_g','tien_an_vnd','can_kg','ngu_gio','nang_luong_1_5','trieu_chung','bo_sung','ghi_chu','so_set','khoi_luong_kg','cardio_phut','nhom_co']];for(const k of ks){const T=tot(S.days[k]||[]),h=S.hl[k]||{},w=woSum(woOf(k));r.push([k,Math.round(T.k),g1n(T.p),g1n(T.cb),g1n(T.f),Math.round(T.c),S.wt[k]||'',h.sleep||'',h.en||'',h.sym||'',h.sup||'',h.note||'',w.st,Math.round(w.v),w.m,w.g.join(' / ')])}name='tong-hop-ngay_'+stamp+'.csv';data=csv(r)}
-  else{const days={};for(const k of ks)days[k]=dayBody(k);name='sao-luu_'+stamp+'.json';data=JSON.stringify({app:'so-tap-an',version:1,exported:new Date().toISOString(),settings:S.set,foods:S.foods,exercises:S.ex,ai:S.ai,photos:S.ph,days},null,1)}
   const url=URL.createObjectURL(new Blob([data],{type:name.endsWith('.json')?'application/json':'text/csv;charset=utf-8'}));
   const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast('Đã xuất '+name);
 }
 const g1n=n=>Math.round(n*10)/10;
 function renderData(box){
   const ks=allKeys();
-  box.innerHTML='<div class="card"><h3>Xuất dữ liệu</h3><p class="sub">'+ks.length+' ngày có dữ liệu. File CSV mở được bằng Excel hoặc Google Sheets. Nên xuất định kỳ (ví dụ mỗi tháng) để tự giữ một bản, và mang theo khi đi khám.</p><div class="dlist">'+
-   '<button class="btn" data-x="day">Tổng hợp mỗi ngày (CSV): ăn, cân, ngủ, triệu chứng, tập</button><button class="btn" data-x="food">Chi tiết ăn uống (CSV): từng món</button><button class="btn" data-x="wo">Chi tiết tập luyện (CSV): từng set</button><button class="btn" data-x="json">Sao lưu toàn bộ (JSON): để khôi phục</button></div></div>'+
-   '<div class="card"><h3>Khôi phục từ bản sao lưu</h3><p class="sub">Chọn file JSON đã xuất trước đó. Các ngày trùng sẽ được thay bằng dữ liệu trong file.</p><input type="file" id="imp" accept=".json,application/json"></div>'+
+  box.innerHTML='<div class="card"><h3>Dữ liệu trên đám mây</h3><p class="sub">Mọi thứ bạn ghi được lưu tự động lên máy chủ theo tài khoản ('+ks.length+' ngày có dữ liệu). Đăng nhập trên máy nào cũng thấy, không cần sao lưu thủ công.</p></div>'+
+   '<div class="card"><h3>Xuất file Excel (CSV)</h3><p class="sub">Khi cần xem bằng Excel / Google Sheets hoặc mang theo khi đi khám.</p><div class="dlist">'+
+   '<button class="btn" data-x="day">Tổng hợp mỗi ngày (CSV): ăn, cân, ngủ, triệu chứng, tập</button><button class="btn" data-x="food">Chi tiết ăn uống (CSV): từng món</button><button class="btn" data-x="wo">Chi tiết tập luyện (CSV): từng set</button></div></div>'+
    '<div class="card"><h3>Tài khoản</h3><p class="sub">'+esc((PROF&&PROF.email)||'')+'</p><label class="lbl" for="np">Đổi mật khẩu</label><div class="wrow"><input id="np" type="password" autocomplete="new-password" placeholder="Mật khẩu mới, ít nhất 8 ký tự"><button class="btn" id="npb">Đổi</button></div><button class="danger" id="lo">Đăng xuất</button></div>'+
-   '<p class="small">Dữ liệu lưu trên máy chủ theo tài khoản, mở trên máy nào cũng thấy.</p>';
+   '';
   box.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>exportFile(b.dataset.x));
   $('#lo').onclick=async()=>{await SB.auth.signOut();location.reload()};
   $('#npb').onclick=async()=>{const v=$('#np').value;if(v.length<8){toast('Mật khẩu cần ít nhất 8 ký tự');return}const {error}=await SB.auth.updateUser({password:v});toast(error?'Chưa đổi được: '+error.message:'Đã đổi mật khẩu');if(!error)$('#np').value=''};
-  $('#imp').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;let d;try{d=JSON.parse(await f.text())}catch(e){toast('File không đọc được');return}
-    if(!d||d.app!=='so-tap-an'||typeof d.days!=='object'){toast('Không phải file sao lưu của app này');return}
-    const n=Object.keys(d.days).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).length;
-    sheet('Khôi phục dữ liệu','<p>File có <b>'+n+' ngày</b> dữ liệu'+(d.exported?', xuất lúc '+esc(new Date(d.exported).toLocaleString('vi-VN')):'')+'. Các ngày trùng sẽ bị thay bằng dữ liệu trong file; hồ sơ, thư viện món và bài tập cũng được thay.</p><button class="primary" id="ok">Khôi phục</button>',p=>{
-      p.querySelector('#ok').onclick=async()=>{p.querySelector('#ok').disabled=true;p.querySelector('#ok').textContent='Đang khôi phục…';
-        const docs=[];for(const k in d.days)if(/^\d{4}-\d{2}-\d{2}$/.test(k))docs.push(['d-'+k,{...d.days[k],date:k}]);
-        if(d.settings)docs.push(['settings',d.settings]);if(Array.isArray(d.foods))docs.push(['foods',{items:d.foods}]);if(Array.isArray(d.exercises))docs.push(['exercises',{items:d.exercises}]);if(Array.isArray(d.ai))docs.push(['ai',{items:d.ai}]);if(Array.isArray(d.photos))docs.push(['photos',{items:d.photos.filter(x=>x&&okPath(x.pth))}]);
-        const cur2=[['settings',S.set],['foods',{items:S.foods}],['exercises',{items:S.ex}],['ai',{items:S.ai}],['photos',{items:S.ph}],...allKeys().map(k=>['d-'+k,dayBody(k)])];
-        const map=new Map(cur2.filter(x=>x[1]&&(x[0].startsWith('d-')||x[1].items||x[0]==='settings')));for(const [k,v] of docs)map.set(k,v);
-        applyDocs([...map.entries()]);
-        try{for(const [k,v] of docs){await sbSet(k,JSON.parse(JSON.stringify(v)))}close();render();toast('Đã khôi phục '+n+' ngày')}
-        catch(e){close();render();toast('Khôi phục dở dang ('+((e&&e.code)||'lỗi')+')')}};
-    });ev.target.value=''};
+
 }
 
 /* ======= Hình ảnh: icon món, sơ đồ cơ, thành tích, lịch, ảnh tiến độ ======= */

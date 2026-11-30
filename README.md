@@ -85,19 +85,12 @@ Mỗi lần sửa file trên GitHub, trang tự cập nhật sau khoảng 1 phú
 
 Dùng Supabase CLI thì thay bước 2 bằng: `supabase functions deploy ai-analyze`.
 
-## Phần E. Chuyển dữ liệu từ bản cũ (bản chạy trong Claude)
-
-1. Bản cũ: **Hồ sơ → Dữ liệu → Sao lưu toàn bộ (JSON)**.
-2. Bản mới: đăng nhập → **Hồ sơ → Dữ liệu → Khôi phục từ bản sao lưu** → chọn file.
-
-Nhật ký ăn, tập, cân, giấc ngủ, thư viện món và bài tập, lịch sử AI được chuyển đầy đủ. **Ảnh tiến độ không chuyển được** (ảnh cũ nằm trong Claude), bạn tải lại ảnh ở bản mới.
-
 ## Vận hành hằng ngày
 
 - **Duyệt người mới**: Hồ sơ → Duyệt.
 - **Người dùng quên mật khẩu**: họ tự bấm "Quên mật khẩu" ở màn hình đăng nhập, nhận email đặt lại.
 - **Xóa hẳn một tài khoản**: Supabase → Authentication → Users → xóa; toàn bộ dữ liệu và hồ sơ của người đó tự xóa theo. (Ảnh trong Storage → bucket `photos` → thư mục theo id người dùng, xóa tay nếu cần.)
-- **Sao lưu**: mỗi người tự xuất JSON/CSV trong app. Quản trị viên có thể sao lưu cả cơ sở dữ liệu trong Supabase.
+- **Dữ liệu**: tự lưu lên Supabase theo tài khoản, không cần sao lưu thủ công. Người dùng xuất được CSV để mở bằng Excel. Quản trị viên có thể sao lưu cả cơ sở dữ liệu trong Supabase.
 - **Gói miễn phí Supabase** có thể tạm dừng project nếu lâu không có ai dùng; khi đó vào dashboard bấm **Restore** là chạy lại, dữ liệu vẫn còn.
 
 ## Bảo mật đã có sẵn
