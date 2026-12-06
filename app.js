@@ -217,7 +217,7 @@ function render() {
   $('#view').innerHTML = { home: homeView, log: logView, report: reportView, weight: weightView, account: accountView }[VIEW]();
   if (VIEW === 'home' || VIEW === 'report') drawWeight();
   if (VIEW === 'log') setupLog();
-  if (VIEW === 'weight') document.querySelectorAll('#view [data-rmw]').forEach(b => b.addEventListener('click', () => { S.weights.list = S.weights.list.filter(x => x.date !== b.dataset.rmw); save('weights'); render(); }));
+  if (VIEW === 'weight') document.querySelectorAll('#view [data-rmw]').forEach(b => b.addEventListener('click', () => { { const w = S.weights.list.find(x => x.date === b.dataset.rmw); if (w && w.img) delImg(w.img); } S.weights.list = S.weights.list.filter(x => x.date !== b.dataset.rmw); save('weights'); render(); }));
 }
 function weekStrip() {
   const d = parseYmd(SEL), mon = addDays(SEL, -((d.getDay() + 6) % 7)), t = today();
@@ -511,9 +511,9 @@ function resizeImg(file, max) {
     im.src = u;
   });
 }
-function imgPickHtml(st) {
-  return `<div class="imgpick"><div class="imgbox" id="ibox">${safeImg(st.url) ? `<img src="${esc(st.url)}" alt="">` : BOWL}</div>
-    <div class="row"><button type="button" class="addlink" id="ibtn">+ Tải lên ảnh mới</button><button type="button" class="addlink dim" id="irm" ${st.url ? '' : 'hidden'}>Bỏ ảnh</button></div>
+function imgPickHtml(st, label) {
+  return `<div class="imgpick"><div class="imgbox" id="ibox">${safeImg(st.url) ? `<img src="${esc(st.url)}" alt="">` : (st.ph || BOWL)}</div>
+    <div class="row"><button type="button" class="addlink" id="ibtn">${label || '+ Tải lên ảnh mới'}</button><button type="button" class="addlink dim" id="irm" ${st.url ? '' : 'hidden'}>Bỏ ảnh</button></div>
     <input type="file" id="ifile" accept="image/*" hidden></div>`;
 }
 function bindImg(el, st) {
@@ -528,7 +528,7 @@ function bindImg(el, st) {
     } catch (e) { toast(e.message || 'Không đọc được ảnh'); }
     file.value = '';
   });
-  rm.addEventListener('click', () => { st.blob = null; st.removed = true; st.url = ''; box.innerHTML = BOWL; rm.hidden = true; });
+  rm.addEventListener('click', () => { st.blob = null; st.removed = true; st.url = ''; box.innerHTML = st.ph || BOWL; rm.hidden = true; });
 }
 function delImg(u) {
   if (MODE !== 'cloud' || !SB || typeof u !== 'string' || !u.includes(PHOTO_MARK)) return;
@@ -687,19 +687,36 @@ function exSheet() {
     dayW(SEL).ex.push({ id: uid(), name, kcal: k }); save('d-' + SEL); closeSheet(); render(); toast('Đã thêm buổi tập');
   });
 }
+const PIC = '<svg viewBox="0 0 64 64" width="64" height="64" fill="currentColor" aria-hidden="true"><rect x="8" y="8" width="48" height="48" rx="12" opacity=".4"/><circle cx="24" cy="25" r="5"/><path d="M12 48l14-12 8 7 8-6 10 11z"/></svg>';
 function weightSheet() {
-  const el = sheet(`${hd('Cập nhật cân nặng')}
-    <div class="grid2"><div class="f"><label for="wd">Ngày</label><input id="wd" type="date" value="${today()}" max="${today()}"></div>
-    <div class="f"><label for="wk">Cân nặng (kg)</label><input id="wk" inputmode="decimal" value="${iv(curW())}"></div></div>
-    <button class="btn wide" id="ok" style="margin-top:16px">Lưu</button>
-    ${S.weights.list.length ? `<h3 style="margin-top:22px">Lịch sử</h3>${S.weights.list.slice(-10).reverse().map(w => `<div class="item"><div class="grow num">${parseYmd(w.date).toLocaleDateString('vi-VN')}</div><b class="num">${f1(w.kg)} kg</b><button class="icon" data-rmw="${w.date}" aria-label="Xóa">${ICON.close}</button></div>`).join('')}` : ''}`);
-  el.querySelector('#ok').addEventListener('click', () => {
-    const d = el.querySelector('#wd').value || today(), kg = num(el.querySelector('#wk').value);
-    if (kg < 25 || kg > 300) { toast('Cân nặng chưa hợp lý'); return; }
-    S.weights.list = [...S.weights.list.filter(x => x.date !== d), { date: d, kg }].sort((a, b) => a.date.localeCompare(b.date));
-    save('weights'); closeSheet(); render(); toast('Đã lưu cân nặng');
+  const all = S.weights.list, tgt = S.profile.target;
+  const at = d => all.find(x => x.date === d);
+  const st = { blob: null, url: '', removed: false, ph: PIC };
+  let kg = curW(), date = today();
+  const el = sheet(`${hd('Ghi cân nặng')}
+    ${imgPickHtml(st, '+ Thêm ảnh chụp')}
+    <div style="text-align:center;margin-top:18px"><b>Cân nặng hôm nay</b>${tgt ? `<div class="small mute" style="margin-top:2px">Mục tiêu ${f1(tgt)} kg</div>` : ''}</div>
+    <div class="wz-num"><button class="icon" data-w="m" aria-label="Giảm 0,1 kg">−</button><div><input id="wk" inputmode="decimal" value="${iv(kg)}" aria-label="Cân nặng (kg)"><span>kg</span></div><button class="icon" data-w="p" aria-label="Tăng 0,1 kg">+</button></div>
+    <label class="wrow" for="wd"><span class="mute">Ngày cân</span><input id="wd" type="date" value="${date}" max="${today()}"></label>
+    <button class="btn wide" id="ok" style="margin-top:22px">Lưu</button>`, { full: true });
+  bindImg(el, st);
+  const wk = el.querySelector('#wk'), wd = el.querySelector('#wd');
+  const setKg = v => { kg = Math.min(300, Math.max(25, Math.round(v * 10) / 10)); wk.value = iv(kg); };
+  el.querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', () => { kg = num(wk.value) || kg; setKg(kg + (b.dataset.w === 'p' ? 0.1 : -0.1)); }));
+  wd.addEventListener('change', () => { // chọn ngày đã có số cân thì nạp lại số và ảnh của ngày đó
+    date = wd.value || today(); const e = at(date);
+    if (e) { setKg(e.kg); st.url = e.img || ''; st.blob = null; st.removed = false; el.querySelector('#ibox').innerHTML = safeImg(st.url) ? `<img src="${esc(st.url)}" alt="">` : PIC; el.querySelector('#irm').hidden = !st.url; }
   });
-  el.querySelectorAll('[data-rmw]').forEach(b => b.addEventListener('click', () => { S.weights.list = S.weights.list.filter(x => x.date !== b.dataset.rmw); save('weights'); render(); weightSheet(); }));
+  el.querySelector('#ok').addEventListener('click', async () => {
+    const v = num(wk.value), d = wd.value || today();
+    if (v < 25 || v > 300) { toast('Cân nặng chưa hợp lý'); return; }
+    const btn = el.querySelector('#ok'); btn.disabled = true;
+    try {
+      const old = at(d), img = await commitImg(st, old && old.img, 'w' + d);
+      S.weights.list = [...all.filter(x => x.date !== d), { date: d, kg: v, ...(img ? { img } : {}) }].sort((a, b) => a.date.localeCompare(b.date));
+      save('weights'); closeSheet(); render(); toast('Đã lưu cân nặng');
+    } catch (e) { btn.disabled = false; toast(e.message || 'Không lưu được'); }
+  });
 }
 
 /* ---------- 8. Báo cáo ---------- */
@@ -833,7 +850,7 @@ function weightView() {
     <div><b class="num">${left == null ? '–' : sg(left)}</b><span>${tgt ? 'Còn lại tới ' + f1(tgt) + ' kg' : 'Chưa đặt cân mục tiêu'}</span></div>
   </div>
   ${eta ? `<div class="note" style="margin-top:12px">Giữ tốc độ này, dự kiến đạt mục tiêu khoảng ${eta}.</div>` : ''}
-  <div class="card"><h2>Lịch sử</h2><div style="margin-top:8px">${[...all].reverse().slice(0, 30).map((w, i, a) => { const prev = a[i + 1]; const df = prev ? w.kg - prev.kg : null; return `<div class="item"><div class="grow num">${fmtDMY(w.date)}</div><b class="num">${f1(w.kg)} kg</b><span class="small num" style="width:64px;text-align:right;color:${col(df)}">${df == null ? '' : sg(df)}</span><button class="icon" data-rmw="${w.date}" aria-label="Xóa">${ICON.close}</button></div>`; }).join('')}</div></div>`;
+  <div class="card"><h2>Lịch sử</h2><div style="margin-top:8px">${[...all].reverse().slice(0, 30).map((w, i, a) => { const prev = a[i + 1]; const df = prev ? w.kg - prev.kg : null; return `<div class="item">${safeImg(w.img) ? `<img class="wthumb" src="${esc(w.img)}" alt="Ảnh ngày ${fmtDMY(w.date)}">` : ''}<div class="grow num">${fmtDMY(w.date)}</div><b class="num">${f1(w.kg)} kg</b><span class="small num" style="width:64px;text-align:right;color:${col(df)}">${df == null ? '' : sg(df)}</span><button class="icon" data-rmw="${w.date}" aria-label="Xóa">${ICON.close}</button></div>`; }).join('')}</div></div>`;
 }
 
 /* ---------- 9. Tài khoản, hồ sơ ---------- */
