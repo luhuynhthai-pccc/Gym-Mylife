@@ -1,103 +1,105 @@
-# Sổ tập & ăn
+# Sổ dinh dưỡng Gym
 
-Web app theo dõi **tập luyện, dinh dưỡng, nghỉ ngơi và chi phí**, có đăng ký tài khoản, **quản trị viên duyệt** rồi mới dùng được, và AI phân tích theo ngày/tuần/tháng.
+Web app ghi chép dinh dưỡng cho người tập gym: calo, đạm, đường bột, chất béo theo từng bữa, nước uống, bước chân, buổi tập và cân nặng. Mỗi người **đăng nhập bằng tài khoản Google (Gmail)** và có hồ sơ, mục tiêu, dữ liệu riêng.
 
-- Giao diện: một file `index.html`, chạy trên **GitHub Pages** (miễn phí).
-- Đăng nhập, dữ liệu, ảnh: **Supabase** (gói miễn phí đủ cho nhóm nhỏ).
-- AI (tùy chọn): **Claude API** qua một hàm máy chủ trên Supabase; khóa API không bao giờ lộ ra trình duyệt.
+- Link app: https://luhuynhthai-pccc.github.io/Gym-Mylife/
+- Giao diện chạy trên **GitHub Pages**. Đăng nhập và dữ liệu nằm trên **Supabase** (gói miễn phí).
+- Có chế độ **Dùng thử trên máy này**: không cần đăng nhập, dữ liệu chỉ lưu trong trình duyệt. Dùng để xem thử hoặc sửa giao diện.
+
+## Cấu trúc code
 
 ```
 Gym-Mylife/
-├─ index.html                        giao diện app
-├─ config.js                         điền địa chỉ + khóa công khai Supabase
-├─ README.md                         file này
-└─ supabase/
-   ├─ config.toml                    cấu hình hàm cho Supabase CLI
-   ├─ schema.sql                     bảng dữ liệu + quy tắc bảo mật (chạy 1 lần)
-   └─ functions/ai-analyze/index.ts  hàm gọi AI (tùy chọn)
+├─ index.html          khung trang: màn hình đăng nhập, thanh điều hướng
+├─ styles.css          toàn bộ màu sắc, bố cục (biến màu ở đầu file)
+├─ app.js              toàn bộ logic, chia 10 mục có đánh số
+├─ config.js           địa chỉ + khóa công khai của Supabase
+└─ supabase/schema.sql bảng dữ liệu + quy tắc bảo mật (chạy 1 lần)
 ```
 
-## Cách hoạt động của tài khoản
+Các chỗ hay sửa trong `app.js`:
 
-1. Người dùng bấm **Đăng ký**, nhập họ tên, email, **tự đặt mật khẩu** và lời nhắn.
-2. Tài khoản ở trạng thái **Chờ duyệt**: đăng nhập vào chỉ thấy màn hình chờ, không đọc/ghi được dữ liệu.
-3. Quản trị viên vào **Hồ sơ → Duyệt**: bấm **Duyệt** / **Từ chối** / **Khóa** / **Bật AI**.
-4. Sau khi được duyệt, người dùng đăng nhập bằng email + mật khẩu của họ. Mỗi người chỉ thấy dữ liệu của chính mình. Quản trị viên cũng **không** xem được nhật ký của người khác trong app.
+| Muốn sửa | Tìm trong app.js |
+|---|---|
+| Danh sách thực phẩm có sẵn cho người mới | `const STARTER` |
+| Cách tính calo/macro theo mục tiêu | `function calc` |
+| Tên và số bữa ăn | `const MEALS` |
+| Các mức vận động | `const ACTS` |
+| Nội dung trang chủ | `function homeView` |
 
-Các quy tắc này nằm trong cơ sở dữ liệu (Row Level Security), nên kể cả ai sửa mã giao diện cũng không vượt qua được.
+Màu (tông mệnh Thổ: nâu đất, vàng đất, cam đất) nằm trong `:root` ở đầu `styles.css`.
+
+Sau khi sửa file và commit lên nhánh `main`, GitHub Pages tự cập nhật sau khoảng 1 phút. Nếu điện thoại vẫn hiện bản cũ, tăng số `?v=` ở cuối dòng `styles.css` / `app.js` trong `index.html`.
+
+## Dữ liệu được lưu thế nào
+
+Bảng `nutri_docs` trên Supabase, mỗi người một bộ tài liệu:
+
+| key | Nội dung |
+|---|---|
+| `profile` | giới tính, tuổi, chiều cao, mức vận động, mục tiêu, macro tự đặt |
+| `foods` | thư viện thực phẩm, công thức, danh sách yêu thích và gần đây |
+| `weights` | lịch sử cân nặng |
+| `d-2026-12-06` | nhật ký một ngày: món đã ăn, nước, bước chân, buổi tập |
+
+Quy tắc bảo mật (Row Level Security) nằm trong cơ sở dữ liệu: mỗi tài khoản chỉ đọc/ghi được dữ liệu của chính mình. Có sửa code giao diện cũng không vượt qua được.
 
 ---
 
-## Phần A. Tạo Supabase (khoảng 10 phút)
+## Cài đặt (làm 1 lần, khoảng 20 phút)
 
-1. Vào https://supabase.com → **Start your project** → đăng nhập (dùng luôn tài khoản GitHub được).
-2. **New project**: đặt tên `so-tap-an`, đặt mật khẩu database (lưu lại), **Region: Southeast Asia (Singapore)** → Create. Chờ 1–2 phút.
-3. Menu trái **SQL Editor** → **New query** → mở file `supabase/schema.sql`, copy **toàn bộ** dán vào → **Run**. Thấy "Success" là xong.
-4. **Authentication → Sign In / Providers → Email**: để bật.
-   - **Confirm email**: nên bật để người đăng ký phải bấm link trong email (chặn email giả). Email mặc định của Supabase chỉ gửi được ít thư mỗi giờ; đủ cho nhóm nhỏ. Muốn gửi nhiều hơn thì cấu hình SMTP riêng (Authentication → Emails → SMTP).
-   - Nếu không cần, có thể tắt; đã có bước duyệt tay nên vẫn an toàn.
-5. **Authentication → URL Configuration** (làm sau khi có link GitHub Pages ở Phần B):
+Project Supabase cũ (`ndcknbdsutfndkrailzf`) vẫn được dùng lại, `config.js` đã có sẵn địa chỉ và khóa.
+
+### Bước 1. Tạo bảng dữ liệu
+
+Supabase → **SQL Editor** → **New query** → dán toàn bộ file `supabase/schema.sql` → **Run**. Thấy "Success" là xong.
+
+### Bước 2. Tạo "OAuth client" trên Google
+
+1. Vào https://console.cloud.google.com → tạo project mới, ví dụ `so-dinh-duong`.
+2. **APIs & Services → OAuth consent screen** (hoặc **Google Auth Platform → Branding**):
+   - User type: **External**
+   - App name: `Sổ dinh dưỡng`, điền email hỗ trợ và email liên hệ → lưu.
+3. **Audience**: bấm **Publish app** để mọi tài khoản Gmail đăng nhập được. App chỉ xin tên, email và ảnh đại diện nên Google không yêu cầu xét duyệt.
+   (Nếu để chế độ **Testing**, chỉ những Gmail anh thêm vào mục *Test users* mới đăng nhập được, tối đa 100 người.)
+4. **Credentials** (hoặc **Clients**) → **Create credentials → OAuth client ID**:
+   - Application type: **Web application**
+   - **Authorized JavaScript origins**: `https://luhuynhthai-pccc.github.io`
+   - **Authorized redirect URIs**: `https://ndcknbdsutfndkrailzf.supabase.co/auth/v1/callback`
+   - Create → copy **Client ID** và **Client secret**.
+
+### Bước 3. Bật đăng nhập Google trên Supabase
+
+1. Supabase → **Authentication → Sign In / Providers → Google** → bật **Enable**.
+2. Dán **Client ID** và **Client secret** ở bước 2 → **Save**.
+3. **Authentication → URL Configuration**:
    - **Site URL**: `https://luhuynhthai-pccc.github.io/Gym-Mylife/`
-   - **Redirect URLs**: thêm đúng link trên (dùng cho xác nhận email và quên mật khẩu).
-6. **Project Settings → API Keys** (hoặc nút **Connect** ở đầu trang): copy
-   - **Project URL** (dạng `https://xxxx.supabase.co`)
-   - **anon public key** (hoặc **Publishable key**)
+   - **Redirect URLs**: thêm `https://luhuynhthai-pccc.github.io/Gym-Mylife/`
 
-   rồi dán vào `config.js`:
-   ```js
-   window.APP_CONFIG = {
-     SUPABASE_URL: "https://xxxx.supabase.co",
-     SUPABASE_ANON_KEY: "eyJ... hoặc sb_publishable_..."
-   };
-   ```
-   Hai giá trị này được phép công khai. **Không** dán `service_role key` hay khóa Claude vào đây.
+### Bước 4. Kiểm tra GitHub Pages
 
-## Phần B. Đưa lên GitHub Pages (khoảng 5 phút)
+Repo → **Settings → Pages** → Source: **Deploy from a branch**, Branch: `main`, thư mục `/ (root)`. Mở link app, bấm **Đăng nhập bằng Google**.
 
-1. Repo: https://github.com/luhuynhthai-pccc/Gym-Mylife (Public; dữ liệu người dùng nằm ở Supabase, không nằm trong repo). Sửa `config.js` trực tiếp trên GitHub: mở file → biểu tượng bút chì → dán giá trị → **Commit changes**.
-2. **Settings → Pages** → Source: **Deploy from a branch** → Branch: `main`, thư mục `/ (root)` → Save.
-3. Sau 1–2 phút có link `https://luhuynhthai-pccc.github.io/Gym-Mylife/`. Quay lại Phần A bước 5 để điền link này.
+Lần đầu đăng nhập, app hỏi tuổi, chiều cao, cân nặng, mức vận động và mục tiêu để tính calo/macro.
 
-Mỗi lần sửa file trên GitHub, trang tự cập nhật sau khoảng 1 phút.
+---
 
-## Phần C. Tạo tài khoản quản trị (chỉ làm 1 lần)
+## Cách app tính mục tiêu
 
-1. Mở link app → **Đăng ký** bằng email của bạn (nếu bật Confirm email thì bấm link trong hộp thư).
-2. Supabase → **SQL Editor** → chạy (thay email):
-   ```sql
-   update public.profiles
-     set is_admin = true, status = 'approved', ai_enabled = true, approved_at = now()
-     where email = 'email-cua-ban@gmail.com';
-   ```
-3. Đăng nhập lại → vào **Hồ sơ**, sẽ thấy thêm tab **Duyệt**.
+- Chuyển hóa cơ bản (BMR) theo công thức Mifflin-St Jeor, nhân hệ số vận động ra TDEE.
+- Calo theo mục tiêu: giảm mỡ −20%, giảm mỡ giữ cơ −10%, giữ cân 0%, tăng cơ +10%.
+- Đạm theo cân nặng: 2,2 / 2,0 / 1,6 / 1,8 g mỗi kg. Chất béo 25% calo, còn lại là đường bột.
+- Người dùng có thể bật **Tự đặt mục tiêu** để nhập tay calo và macro.
+- Calo tập luyện được cộng vào số calo còn lại trong ngày.
 
-## Phần D. Bật AI phân tích (tùy chọn, có phí theo lượt dùng)
+Số liệu thực phẩm có sẵn chỉ để tham khảo, tính trên 100 g hoặc 100 ml. Người dùng sửa được theo nhãn sản phẩm của mình.
 
-Hàm `ai-analyze` **đã được deploy sẵn** trên project Supabase `gym-mylife` (đã tắt "Verify JWT with legacy secret", vì hàm tự kiểm tra đăng nhập). Hiện hàm trả về `not_configured` vì chưa có khóa. Để bật:
+## Việc để sau
 
-1. https://console.anthropic.com → tạo tài khoản → nạp credit → **API Keys → Create Key**, copy khóa.
-2. Supabase → **Edge Functions → Secrets** → thêm:
-   | Tên | Giá trị | Bắt buộc |
-   |---|---|---|
-   | `ANTHROPIC_API_KEY` | khóa vừa tạo | Có |
-   | `AI_DAILY_LIMIT` | số lần phân tích / người / ngày, mặc định `10` | Không |
-   | `AI_MODEL` | mặc định `claude-sonnet-5-5` | Không |
-   | `ALLOWED_ORIGIN` | `https://luhuynhthai-pccc.github.io` (chỉ cho app của bạn gọi) | Nên có |
-3. Trong app, **Hồ sơ → Duyệt tài khoản** → **Bật AI** cho từng người. Chi phí AI tính vào tài khoản Anthropic của bạn; giới hạn lượt/ngày giúp không bị dùng quá tay.
+- Bổ sung thư viện thực phẩm Việt Nam
+- Chụp ảnh nhận diện món, ghi bằng giọng nói, quét mã vạch
+- Thực đơn mẫu theo mức calo
 
-Khi sửa mã hàm: dán lại `supabase/functions/ai-analyze/index.ts` vào Supabase → Edge Functions → ai-analyze → **Code** → Deploy, hoặc dùng CLI `supabase functions deploy ai-analyze` (đọc `supabase/config.toml`).
+## Dọn dẹp app cũ (không bắt buộc)
 
-## Vận hành hằng ngày
-
-- **Duyệt người mới**: Hồ sơ → Duyệt.
-- **Người dùng quên mật khẩu**: họ tự bấm "Quên mật khẩu" ở màn hình đăng nhập, nhận email đặt lại.
-- **Xóa hẳn một tài khoản**: Supabase → Authentication → Users → xóa; toàn bộ dữ liệu và hồ sơ của người đó tự xóa theo. (Ảnh trong Storage → bucket `photos` → thư mục theo id người dùng, xóa tay nếu cần.)
-- **Dữ liệu**: tự lưu lên Supabase theo tài khoản, không cần sao lưu thủ công. Người dùng xuất được CSV để mở bằng Excel. Quản trị viên có thể sao lưu cả cơ sở dữ liệu trong Supabase.
-- **Gói miễn phí Supabase** có thể tạm dừng project nếu lâu không có ai dùng; khi đó vào dashboard bấm **Restore** là chạy lại, dữ liệu vẫn còn.
-
-## Bảo mật đã có sẵn
-
-- Mỗi bảng đều bật Row Level Security: người dùng chỉ đọc/ghi dữ liệu của mình, và chỉ khi đã được duyệt.
-- Người dùng không tự duyệt hoặc tự cấp quyền quản trị cho mình được (chỉ quản trị viên sửa được bảng hồ sơ).
-- Ảnh nằm trong bucket riêng tư, mỗi người một thư mục; app hiển thị bằng link ký tạm thời 1 giờ.
-- Khóa Claude chỉ nằm trong Secrets của Supabase; hàm AI kiểm tra tài khoản đã duyệt, được bật AI và còn lượt trong ngày trước khi gọi.
+App cũ "Sổ tập & ăn" đã được thay. Các bảng cũ (`profiles`, `docs`, `ai_usage`), bucket ảnh `photos` và hàm `ai-analyze` vẫn còn trong Supabase nhưng app mới không dùng. Muốn xóa hẳn thì vào Supabase xóa tay (Table Editor, Storage, Edge Functions). Dữ liệu cũ sẽ mất, nên chỉ xóa khi chắc chắn không cần.

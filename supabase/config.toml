@@ -1,4 +1,0 @@
-# Cấu hình cho Supabase CLI (khi deploy bằng lệnh `supabase functions deploy ai-analyze`).
-# Hàm tự kiểm tra đăng nhập bằng auth.getUser(), nên tắt xác thực JWT kiểu cũ ở cổng.
-[functions.ai-analyze]
-verify_jwt = false
