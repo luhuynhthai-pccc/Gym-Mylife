@@ -170,6 +170,8 @@ const CAT_W = [
 ,
   { name: 'Bắp cải trắng', unit: 'g', kcal: 36, p: 1.8, c: 6.92, f: 0.08, sv: { n: 'Bắp nhỏ', g: 500 }, cat: 'veg', src: 'V',
     m: { fib: 1.6, sug: 3.2, salt: 0.08, vA: 5.0, vB1: 0.06, vB2: 0.04, vB5: 0.14, vB6: 0.1, vC: 41.0, vE: 0.16, vH: 1.2, vK: 60.0, vPP: 0.4, bca: 65.0, ca: 48.0, cu: 0.18, fol: 43.0, fe: 1.1, mgm: 13.0, mn: 0.44, p: 31.0, kal: 190.0, se: 2.2, zn: 0.8 } }
+,
+  { name: 'Bánh gạo vị ngọt dịu One One', unit: 'g', kcal: 480, p: 5, c: 74, f: 18, sv: { n: 'Gói', g: 10 }, cat: 'carb', m: { salt: 1 } }
 ];
 for (const w of CAT_W) CAT.unshift({ id: slugId(w.name), type: 'food', src: 'W', ...w });
 const CATMAP = Object.fromEntries(CAT.map(x => [x.id, x]));
