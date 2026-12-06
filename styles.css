@@ -334,3 +334,7 @@ details.more input{background:var(--s2)}
 .wg span{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 4px;background:linear-gradient(transparent,#000b);font-weight:700;font-size:14px;text-align:left}
 .wg small{position:absolute;right:6px;top:6px;background:#000a;border-radius:8px;padding:1px 7px;font-size:11px}
 .item[data-wedit]{gap:8px}.item[data-wedit] .icon{width:34px;height:34px;flex:none}.item[data-wedit] .small{width:56px!important;flex:none;font-size:12px}.item[data-wedit] .grow{font-size:14px}.wthumb{width:40px;height:40px}
+
+.week{touch-action:pan-y;user-select:none}
+.week.slide-l{animation:wl .22s ease}.week.slide-r{animation:wr .22s ease}
+@keyframes wl{from{transform:translateX(40px);opacity:.2}}@keyframes wr{from{transform:translateX(-40px);opacity:.2}}

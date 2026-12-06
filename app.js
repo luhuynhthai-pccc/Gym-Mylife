@@ -220,15 +220,17 @@ function render() {
   if (VIEW === 'weight') document.querySelectorAll('#view [data-wedit]').forEach(r => r.addEventListener('click', e => { if (!e.target.closest('[data-rmw]')) weightViewer(r.dataset.wedit); }));
   if (VIEW === 'weight') document.querySelectorAll('#view [data-rmw]').forEach(b => b.addEventListener('click', () => { { const w = S.weights.list.find(x => x.date === b.dataset.rmw); if (w && w.img) delImg(w.img); } S.weights.list = S.weights.list.filter(x => x.date !== b.dataset.rmw); save('weights'); render(); }));
 }
+let WS_DIR = '';
 function weekStrip() {
   const d = parseYmd(SEL), mon = addDays(SEL, -((d.getDay() + 6) % 7)), t = today();
-  let h = '<div class="week">';
+  let h = `<div class="week${WS_DIR ? ' slide-' + WS_DIR : ''}">`; WS_DIR = '';
   for (let i = 0; i < 7; i++) {
     const s = addDays(mon, i), dd = parseYmd(s);
     const cls = [s === SEL && 'on', day(s).entries.length && 'has', s > t && 'fut'].filter(Boolean).join(' ');
     h += `<button class="${cls}" data-act="sel" data-d="${s}">${DOW[dd.getDay()]}<b>${dd.getDate()}</b></button>`;
   }
-  return h + '</div>';
+  h += '</div>';
+  return SEL === t ? h : h + `<div style="text-align:center;margin-top:8px"><button class="pill" data-act="sel" data-d="${t}">Về hôm nay</button></div>`;
 }
 function macroBars(t, g) {
   return `<div class="macros">${[['pro', 'Chất đạm', t.p, g.p], ['carb', 'Đường bột', t.c, g.c], ['fat', 'Chất béo', t.f, g.f]].map(([k, n, v, m]) =>
@@ -1123,6 +1125,17 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && document.querySelector('.sheet [data-act=close]')) closeSheet();
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button]')) { e.preventDefault(); e.target.click(); }
 });
+
+/* vuốt ngang dải tuần ở trang chủ để chuyển tuần */
+let TS = null;
+document.addEventListener('touchstart', e => { const w = e.target.closest('.week'); TS = w && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+document.addEventListener('touchend', e => {
+  if (!TS || VIEW !== 'home') return; const t = e.changedTouches[0], dx = t.clientX - TS.x, dy = t.clientY - TS.y; TS = null;
+  if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+  const n = addDays(SEL, dx < 0 ? 7 : -7), mon = addDays(n, -((parseYmd(n).getDay() + 6) % 7));
+  if (mon > today()) return; // không đi quá tuần hiện tại
+  SEL = n > today() ? today() : n; WS_DIR = dx < 0 ? 'l' : 'r'; render();
+}, { passive: true });
 
 start();
 }
