@@ -206,13 +206,16 @@ const CAT_W = [
 ,
   { name: 'Bánh mì Sandwich lát', unit: 'g', kcal: 286.6667, p: 10.0, c: 51.6667, f: 5.0, sv: { n: 'Lát', g: 30 }, cat: 'carb',
     m: { fib: 6.6667, salt: 0.6667, vB1: 0.0, vB2: 0.0, vPP: 0.6667, ca: 36.0, cu: 0.11, fe: 1.0, mgm: 20.0, p: 70.0, kal: 158.0, zn: 0.6667 } }
+,
+  { name: 'Quả chuối già', unit: 'g', kcal: 100, p: 1.4667, c: 22.9333, f: 0.2667, sv: { n: 'Quả (bỏ vỏ)', g: 75 }, cat: 'fruit',
+    m: { fib: 1.7333, sug: 19.7333, salt: 0, vA: 4, vB1: 0, vB2: 0, vC: 6, vPP: 0.6667, bca: 45.0667, ca: 8, cu: 0.14, fe: 0.5333, mgm: 41.0667, mn: 0.1333, p: 28, kal: 329.0667, se: 0.9333, zn: 0.4 } }
 ];
 for (const w of CAT_W) CAT.unshift({ id: slugId(w.name), type: 'food', src: 'W', ...w });
 /* Ảnh món (cắt từ app Wao, lưu trong thư mục img/) — gắn theo tên món */
 const CAT_IMG = {
   'Củ khoai lang, ruột vàng, luộc': 'khoai', 'Quả ổi ruột trắng (nguyên trái)': 'oi', 'Bắp cải trắng': 'bapcai',
   'Phở gà': 'pho', 'Cơm gà Hội An': 'com', 'Sữa chua vị tự nhiên TH True Yogurt': 'th',
-  'Nước tăng lực hương dâu Sting (Sting)': 'sting', 'Cà phê sữa đá': 'ca-phe-sua-da', 'Thịt ức gà xào sả ớt': 'uc-ga-xao-sa-ot', 'Bánh mì Sandwich lát': 'banh-mi-lat', 'Trứng gà công nghiệp, ốp la': 'trung-op-la', 'Cơm gà nướng + ốp la': 'com-ga-nuong-op-la', 'Cơm đùi gà góc tư nướng + ốp la (ước tính)': 'com-ga-nuong-op-la'
+  'Nước tăng lực hương dâu Sting (Sting)': 'sting', 'Cà phê sữa đá': 'ca-phe-sua-da', 'Thịt ức gà xào sả ớt': 'uc-ga-xao-sa-ot', 'Bánh mì Sandwich lát': 'banh-mi-lat', 'Quả chuối già': 'chuoi', 'Trứng gà công nghiệp, ốp la': 'trung-op-la', 'Cơm gà nướng + ốp la': 'com-ga-nuong-op-la', 'Cơm đùi gà góc tư nướng + ốp la (ước tính)': 'com-ga-nuong-op-la'
 };
 for (const x of CAT) if (CAT_IMG[x.name]) x.img = 'img/' + CAT_IMG[x.name] + '.jpg';
 const CATMAP = Object.fromEntries(CAT.map(x => [x.id, x]));
