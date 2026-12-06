@@ -69,7 +69,7 @@ const ICON = {
 };
 const mpcf = o => `<div class="mline"><span>${ICON.pro}${f1(o.p)} g</span><span>${ICON.carb}${f1(o.c)} g</span><span>${ICON.fat}${f1(o.f)} g</span></div>`;
 const domMacro = o => { const P = o.p * 4, C = o.c * 4, F = o.f * 9; return P >= C && P >= F ? 'pro' : C >= F ? 'carb' : 'fat'; };
-const safeImg = u => typeof u === 'string' && /^(https:\/\/|data:image\/jpeg;base64,)/.test(u) ? u : '';
+const safeImg = u => typeof u === 'string' && /^(https:\/\/|data:image\/jpeg;base64,|img\/[\w-]+\.jpg$)/.test(u) ? u : '';
 const thumb = (o, big) => {
   const u = safeImg(o.img);
   return `<div class="thumb t-${domMacro(o)}${big ? ' big' : ''}">${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : esc(String(o.name || '?').trim().charAt(0).toUpperCase())}</div>`;

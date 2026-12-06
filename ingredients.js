@@ -196,5 +196,12 @@ const CAT_W = [
     m: { sug: 0.4, chol: 445.6, salt: 0.4, vA: 209.2, vB1: 0, vB2: 0.4, vD: 2.6, vPP: 0, ca: 33.2, fe: 1.8, p: 165.6, kal: 215.6, zn: 1.4 } }
 ];
 for (const w of CAT_W) CAT.unshift({ id: slugId(w.name), type: 'food', src: 'W', ...w });
+/* Ảnh món (cắt từ app Wao, lưu trong thư mục img/) — gắn theo tên món */
+const CAT_IMG = {
+  'Củ khoai lang, ruột vàng, luộc': 'khoai', 'Quả ổi ruột trắng (nguyên trái)': 'oi', 'Bắp cải trắng': 'bapcai',
+  'Phở gà': 'pho', 'Cơm gà Hội An': 'com', 'Sữa chua vị tự nhiên TH True Yogurt': 'th',
+  'Nước tăng lực hương dâu Sting (Sting)': 'sting', 'Cà phê sữa đá': 'ca-phe-sua-da', 'Trứng gà công nghiệp, ốp la': 'trung-op-la'
+};
+for (const x of CAT) if (CAT_IMG[x.name]) x.img = 'img/' + CAT_IMG[x.name] + '.jpg';
 const CATMAP = Object.fromEntries(CAT.map(x => [x.id, x]));
 const CAT_SRC = { W: 'Viện Dinh dưỡng VN / nhãn hãng (theo app Wao)', V: 'Bảng thành phần thực phẩm Việt Nam', U: 'USDA FoodData Central', N: 'Nhà sản xuất (theo app Wao)', T: 'Ước tính trung bình, hãy sửa theo nhãn' };
