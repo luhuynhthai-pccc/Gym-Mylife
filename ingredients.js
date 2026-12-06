@@ -57,7 +57,6 @@ Mì Ý khô|g|371|13|74.7|1.5|3.2|2.7|0|0|||U
 Mì Ý luộc|g|158|5.8|30.9|0.9|1.8|0.6|0|0|||U
 Yến mạch|g|379|13.2|67.7|6.5|10.1|1.1|0|0|Chén nhỏ|40|U
 Khoai lang, sống|g|86|1.6|20.1|0.1|3|4.2|0.1|0|||U
-Khoai lang luộc|g|76|1.4|17.7|0.1|2.5|5.7|0.1|0|Củ vừa|150|U
 Khoai tây, sống|g|77|2|17.5|0.1|2.2|0.8|0|0|||U
 Khoai tây luộc|g|87|1.9|20.1|0.1|1.8|0.9|0|0|Củ vừa|150|U
 Khoai môn, sống|g|112|1.5|26.5|0.2|4.1|0.5|0|0|||U
@@ -164,6 +163,9 @@ for (const [gid] of CAT_GROUPS) {
 const CAT_W = [
   { name: 'Trứng gà công nghiệp', unit: 'g', kcal: 140, p: 12.4, c: 1.4, f: 9.4, sv: { n: 'Quả (bỏ vỏ)', g: 50 }, cat: 'meat',
     m: { sug: 0.4, chol: 428, salt: 0.4, vA: 201, vB1: 0, vB2: 0.4, vD: 2.4, vPP: 0, ca: 32, fe: 1.6, p: 159, kal: 207, zn: 1.2 } }
+,
+  { name: 'Củ khoai lang, ruột vàng, luộc', unit: 'g', kcal: 122, p: 0.8, c: 29.2, f: 0.2, sv: null, cat: 'carb',
+    m: { fib: 1.3, sug: 5.6, salt: 0.1, vA: 12.7, vB1: 0, vB2: 0, vB5: 0.8, vB6: 0.2, vC: 22.5, vE: 0.2, vK: 1.8, vPP: 0.6, bca: 147, ca: 33.3, cu: 0.2548, fol: 10.8, fe: 1, mgm: 197, mn: 0.4, p: 48, kal: 205.8, se: 7, zn: 0.2 } }
 ];
 for (const w of CAT_W) CAT.unshift({ id: slugId(w.name), type: 'food', src: 'W', ...w });
 const CATMAP = Object.fromEntries(CAT.map(x => [x.id, x]));
