@@ -260,11 +260,6 @@ function homeView() {
     </div>
   </div>
   <div class="card">${macroBars(t, g)}</div>
-  <div class="quick">
-    <button class="q1" data-act="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Tìm món</button>
-    <button class="q2" data-act="newfood"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h16a8 8 0 0 1-16 0zM12 4v4M8 6v2M16 6v2"/></svg>Tạo món</button>
-    <button class="q3" data-act="recipe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3h9l3 3v15H6zM9 11h6M9 15h6M9 7h3"/></svg>Công thức</button>
-  </div>
   <div class="card">
     <div class="between"><h2>Đã ăn</h2><button class="pill" data-go="log">Nhật ký</button></div>
     ${dd.entries.length ? dd.entries.slice(-4).reverse().map(entryRow).join('') : '<div class="empty">Chưa ghi món nào. Bấm nút + để thêm.</div>'}
