@@ -753,33 +753,18 @@ const RDA = { fib: 37, sug: 52, chol: 299, salt: 5, vA: 850, vB1: 1.3, vB12: 2.4
 const STAPLE = /ức gà|trứng|sữa chua|cá ngừ|tôm|đậu hũ|sữa tươi|ổi|bắp cải|khoai lang|cải|rau|chuối|táo|cam\b/i;
 const PRI = f => { const i = ['ức gà', 'trứng', 'sữa chua', 'cá ngừ'].findIndex(k => f.name.toLowerCase().includes(k)); return i < 0 ? 9 : i; };
 function suggestions(t, g) {
-  const out = [], pool = allFoods().filter(f => f.type === 'food' && f.kcal > 0 && STAPLE.test(f.name));
-  const one = (f, need, key) => { // gợi ý ngắn: "Ức gà 100 g"
-    const per100 = key === 'fib' ? (f.m && f.m.fib) : f[key]; if (!per100) return '';
-    const gr = Math.max(10, Math.min(Math.round(need / per100 * 10) * 10, key === 'fib' ? 200 : 150));
-    return `${f.name.replace(/\s*\(.*\)$/, '')} ${gr} g`;
-  };
-  const kLeft = g.kcal - t.kcal;
-  if (kLeft > 150) out.push(['Calo', `Thiếu ${f0(kLeft)} kcal.`]);
-  else if (kLeft < -100) out.push(['Calo', `Dư ${f0(-kLeft)} kcal, bữa sau ăn đúng mục tiêu là đủ.`]);
-  const pGap = g.p - t.p;
-  if (pGap > g.p * 0.1) {
-    const f = pool.filter(f => f.p / f.kcal >= 0.12).sort((x, y) => PRI(x) - PRI(y) || y.p / y.kcal - x.p / x.kcal)[0];
-    out.push(['Đạm', `Thiếu ${f0(pGap)} g${f ? `, thêm ${one(f, pGap, 'p')}` : ''}.`]);
-  }
-  const fib = t.m.fib || 0;
-  if (fib < RDA.fib * 0.6) {
-    const f = pool.filter(f => f.m && f.m.fib >= 2 && f.kcal < 120).sort((x, y) => y.m.fib / y.kcal - x.m.fib / x.kcal)[0];
-    out.push(['Chất xơ', `${f1(fib)}/${RDA.fib} g${f ? `, thêm ${one(f, Math.min(RDA.fib - fib, 12), 'fib')}` : ', thêm rau, trái cây'}.`]);
-  }
-  if (g.f && t.f > g.f * 1.15) out.push(['Béo', `Vượt ${f0(t.f - g.f)} g, hạn chế chiên xào.`]);
-  if ((t.m.sug || 0) > RDA.sug) out.push(['Đường', `Vượt ${f0(t.m.sug - RDA.sug)} g, bớt nước ngọt.`]);
-  if ((t.m.salt || 0) > RDA.salt) out.push(['Muối', `Vượt ${f1(t.m.salt - RDA.salt)} g, bớt nước chấm.`]);
-  if ((t.m.chol || 0) > RDA.chol) out.push(['Cholesterol', `Vượt ${f0(t.m.chol - RDA.chol)} mg, bớt trứng/nội tạng.`]);
+  const out = [], kL = g.kcal - t.kcal, pG = g.p - t.p, fib = t.m.fib || 0;
+  if (kL > 150) out.push(['Calo', `Thiếu ${f0(kL)} kcal`]);
+  else if (kL < -100) out.push(['Calo', `Dư ${f0(-kL)} kcal`]);
+  if (pG > g.p * 0.1) out.push(['Đạm', `Thiếu ${f0(pG)} g`]);
+  if (fib < RDA.fib * 0.6) out.push(['Chất xơ', `Thiếu ${f0(RDA.fib - fib)} g`]);
+  if (g.f && t.f > g.f * 1.15) out.push(['Béo', `Dư ${f0(t.f - g.f)} g`]);
+  if ((t.m.sug || 0) > RDA.sug) out.push(['Đường', `Dư ${f0(t.m.sug - RDA.sug)} g`]);
+  if ((t.m.salt || 0) > RDA.salt) out.push(['Muối', `Dư ${f1(t.m.salt - RDA.salt)} g`]);
+  if ((t.m.chol || 0) > RDA.chol) out.push(['Cholesterol', `Dư ${f0(t.m.chol - RDA.chol)} mg`]);
   const w = waterGoal(), wd = day(RV.d).water;
-  if (wd < w * 0.7) out.push(['Nước', `${f0(wd)}/${f0(w)} ml, uống thêm.`]);
-  if (!out.length) out.push(['Hôm nay', 'Đã đạt mục tiêu, giữ vậy nhé.']);
-  return out.slice(0, 5);
+  if (wd < w * 0.7) out.push(['Nước', `Thiếu ${f0(w - wd)} ml`]);
+  return out.length ? out : [['Hôm nay', 'Đã đạt mục tiêu']];
 }
 function dayReport() {
   const g = T(), d = RV.d, t = totals(d), es = day(d).entries;
