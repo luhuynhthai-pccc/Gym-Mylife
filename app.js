@@ -367,6 +367,13 @@ const per = (f, g) => {
   return { kcal: f.kcal * k, p: f.p * k, c: f.c * k, f: f.f * k, m };
 };
 
+function menuSheet() {
+  const it = (act, emoji, n, cls) => `<button class="qm ${cls || ''}" data-act="${act}"><span class="qe">${emoji}</span><span>${n}</span></button>`;
+  sheet(`${hd(SEL === today() ? 'Hôm nay' : esc(dateLabel(SEL)))}
+    <div class="qmain"><button data-act="qadd"><i style="background:#f0b94a">🔍</i><span>Ghi lại<br>bữa ăn</span></button><button data-act="qrecipe"><i style="background:#c8693f">🍲</i><span>Tạo<br>công thức</span></button><button data-act="qfood"><i style="background:#9db86a">🥗</i><span>Tạo<br>thực phẩm</span></button></div>
+    <div class="qgrid">${it('qwater', '💧', 'Uống nước')}${it('qex', '🔥', 'Ghi lại hoạt động')}${it('qweight', '⚖️', 'Cân nặng')}${it('qsteps', '👟', 'Bước chân')}</div>`);
+}
+
 let ADD = { h: 12, tab: 'recent', q: '', g: '' };
 function addSheet(h) {
   ADD = { h: h != null && h !== '' ? +h : (SEL === today() ? hourNow() : 12), tab: S.foods.recent.length ? 'recent' : 'cat', q: '', g: '' };
@@ -841,6 +848,14 @@ document.addEventListener('click', e => {
   const act = a.dataset.act;
   if (act === 'close') closeSheet();
   else if (act === 'add') addSheet(a.dataset.h);
+  else if (act === 'menu') menuSheet();
+  else if (act === 'qadd') addSheet();
+  else if (act === 'qrecipe') recipeForm();
+  else if (act === 'qfood') foodForm();
+  else if (act === 'qex') exSheet();
+  else if (act === 'qweight') weightSheet();
+  else if (act === 'qwater') numSheet('Uống nước', 'Lượng nước (ml)', 250, '<div class="note">Nhập số ml vừa uống, sẽ cộng vào hôm nay.</div>', v => { if (!(v > 0)) return false; const d = dayW(SEL); d.water += Math.round(v); save('d-' + SEL); });
+  else if (act === 'qsteps') numSheet('Bước chân', 'Số bước', day(SEL).steps, '<div class="note">Xem số bước trong app Sức khỏe hoặc đồng hồ rồi nhập vào đây.</div>', v => { dayW(SEL).steps = Math.round(v); save('d-' + SEL); });
   else if (act === 'newfood') foodForm();
   else if (act === 'recipe') recipeForm();
   else if (act === 'sel') { SEL = a.dataset.d; render(); }

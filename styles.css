@@ -265,3 +265,11 @@ details.more input{background:var(--s2)}
 .rbar{height:12px;border-radius:99px;background:var(--s2);margin-top:12px;overflow:hidden}.rbar i{display:block;height:100%;background:var(--gold);border-radius:99px}
 .rtab{margin-top:12px}.rrow{display:grid;grid-template-columns:1.5fr .8fr 1.1fr;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;align-items:baseline}
 .rrow span:nth-child(n+2){text-align:right}.rrow.sub{padding-left:14px;color:var(--mute)}.rrow.rh{color:var(--mute);font-size:12px}.rrow.rg{font-weight:700;border-bottom:0;padding-top:14px}
+
+/* Menu dấu + */
+.qmain{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 14px}
+.qmain button{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font-size:14px;font-weight:600;line-height:1.25}
+.qmain i{width:100%;height:58px;border-radius:14px;display:grid;place-items:center;font-style:normal;font-size:24px}
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qm{display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 14px;border-radius:16px;background:var(--s2);text-align:left;font-weight:600;font-size:15px}
+.qe{font-size:22px}
