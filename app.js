@@ -232,34 +232,26 @@ function macroBars(t, g) {
   return `<div class="macros">${[['pro', 'Chất đạm', t.p, g.p], ['carb', 'Đường bột', t.c, g.c], ['fat', 'Chất béo', t.f, g.f]].map(([k, n, v, m]) =>
     `<div class="mac"><div class="lbl"><span class="dot c-${k}"></span>${n}</div><div class="bar"><i class="c-${k}" style="width:${Math.min(100, m ? v / m * 100 : 0)}%"></i></div><div class="v num">${f0(v)}<small> / ${f0(m)} g</small></div></div>`).join('')}</div>`;
 }
-function defCard(t) {
-  const td = TDEE(), g = T();
-  if (!td) return '<h2>Thâm hụt calo</h2><div class="small mute" style="margin-top:8px">Nhập hồ sơ (tuổi, chiều cao, cân nặng) để theo dõi thâm hụt.</div>';
-  const today_ = SEL === today(), dd = td - (today_ ? Math.max(t.kcal, g.kcal) : t.kcal), tgt = td - g.kcal;
-  const t0 = today();
-  let sum = 0, n = 0;
-  for (let i = 1; i <= 7; i++) { const d = addDays(t0, -i); if (day(d).entries.length) { sum += td - totals(d).kcal; n++; } }
-  const kg = sum / 7700;
-  return `<div class="between"><h2>Thâm hụt calo</h2><span class="small mute">TDEE ≈ ${f0(td)} kcal/ngày</span></div>
-    <div class="stats3" style="margin-top:12px">
-      <div><b class="num" style="color:${dd >= 0 ? 'var(--ok)' : 'var(--pro)'}">${dd >= 0 ? '' : '+'}${f0(Math.abs(dd))}</b><span>${today_ ? 'Dự kiến cuối ngày' : dd >= 0 ? 'Thâm hụt' : 'Dư calo'}</span></div>
-      <div><b class="num">${f0(tgt)}</b><span>Mục tiêu</span></div>
-      <div><b class="num">${n ? f0(sum) : '–'}</b><span>7 ngày qua${n ? ` (${n} ngày)` : ''}</span></div>
-    </div>
-    <div class="small mute" style="margin-top:10px">${n ? `Tương đương ${sum >= 0 ? 'giảm' : 'tăng'} khoảng ${f1(Math.abs(kg))} kg mỡ (1 kg mỡ ≈ 7.700 kcal). ` : ''}Thâm hụt = TDEE ước tính − calo đã nạp. Hôm nay hiện số dự kiến nếu ăn đủ mục tiêu; 7 ngày qua chỉ tính ngày có ghi món. Đây là ước tính, hãy đối chiếu với cân nặng thực tế sau 2–3 tuần.</div>`;
-}
 function homeView() {
   const g = T(), t = totals(SEL), ex = exKcal(SEL), dd = day(SEL);
   const left = g.kcal - t.kcal + ex, C = 2 * Math.PI * 52, pct = Math.max(0, Math.min(1, (t.kcal) / (g.kcal + ex || 1)));
+  const td = TDEE(), isT = SEL === today(), df = td - (isT ? Math.max(t.kcal, g.kcal) : t.kcal), tgtD = td - g.kcal; // thâm hụt dự kiến cuối ngày (hôm nay) hoặc thực tế (ngày cũ)
+  const dpct = tgtD > 0 ? Math.max(0, Math.min(1, df / tgtD)) : (df >= 0 ? 1 : 0);
   const wl = S.weights.list, last = wl[wl.length - 1];
   const wg = waterGoal(), cups = Math.round(wg / 250);
   return `
   ${weekStrip()}
   <div class="card">
     <div class="between"><h2>Mục tiêu calo</h2><button class="pill" data-go="report">Xem báo cáo</button></div>
-    <div class="ring ${left < 0 ? 'over' : ''}">
-      <svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" cx="60" cy="60" r="52" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/></svg>
-      <div class="mid"><div class="big num">${f0(Math.abs(left))}</div><div class="mute">${left < 0 ? 'Calo vượt mức' : 'Calo còn lại'}</div></div>
+    <div class="rings">
+      <div class="ring ${left < 0 ? 'over' : ''}">
+        <svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" cx="60" cy="60" r="52" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/></svg>
+        <div class="mid"><div class="big num">${f0(Math.abs(left))}</div><div class="mute">${left < 0 ? 'Calo vượt mức' : 'Calo còn lại'}</div></div>
+      </div>
+      <div class="ring def ${df < 0 ? 'over' : ''}">
+        <svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" cx="60" cy="60" r="52" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - dpct)}"/></svg>
+        <div class="mid"><div class="big num">${f0(Math.abs(df))}</div><div class="mute">${df < 0 ? 'Dư calo' : 'Thâm hụt'}</div></div>
+      </div>
     </div>
     <div class="stats3">
       <div><b class="num">${f0(g.kcal)}</b><span>Mục tiêu</span></div>
@@ -268,7 +260,6 @@ function homeView() {
     </div>
   </div>
   <div class="card">${macroBars(t, g)}</div>
-  <div class="card">${defCard(t)}</div>
   <div class="quick">
     <button class="q1" data-act="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Tìm món</button>
     <button class="q2" data-act="newfood"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h16a8 8 0 0 1-16 0zM12 4v4M8 6v2M16 6v2"/></svg>Tạo món</button>

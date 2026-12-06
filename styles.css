@@ -313,3 +313,9 @@ details.more input{background:var(--s2)}
 .rows{margin-top:6px}.rows>div{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}.rows>div:last-child{border:0}.rows b{text-align:right}
 
 .lg{display:inline-block;width:12px;height:12px;border-radius:3px;background:#d9a441;margin-right:6px;vertical-align:-1px}.lg.dash{height:0;border-top:2px dashed #c8693f;border-radius:0;background:none;width:16px;vertical-align:3px}
+
+.rings{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:center}
+.rings .ring{width:100%;max-width:170px;margin:8px auto 4px}
+.rings .big{font-size:clamp(26px,8vw,36px)}
+.rings .mid .mute{font-size:12px}
+.ring.def .fg{stroke:var(--ok)}.ring.def.over .fg{stroke:var(--clay)}
