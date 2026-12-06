@@ -84,7 +84,7 @@ const DEMO_KEY = 'nutri-demo-v1', MODE_KEY = 'nutri-mode';
 let SB = null, USER = null, MODE = null;
 const S = { profile: null, foods: null, weights: null, days: {} };
 let SEL = today(), VIEW = 'home', RANGE = 7;
-const RV = { tab: 'day', d: today(), open: false, nut: 'p', wk: 0, wm: 'in' };
+const RV = { wr: 90, tab: 'day', d: today(), open: false, nut: 'p', wk: 0, wm: 'in' };
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
@@ -213,10 +213,11 @@ async function boot() {
 /* ---------- 5. Trang chủ ---------- */
 function render() {
   document.querySelectorAll('.nav [data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === VIEW));
-  $('#top-ttl').textContent = VIEW === 'home' ? dateLabel(SEL).toUpperCase() : VIEW === 'log' ? 'NHẬT KÝ' : VIEW === 'report' ? 'BÁO CÁO' : 'TÀI KHOẢN';
-  $('#view').innerHTML = { home: homeView, log: logView, report: reportView, account: accountView }[VIEW]();
+  $('#top-ttl').textContent = VIEW === 'home' ? dateLabel(SEL).toUpperCase() : VIEW === 'log' ? 'NHẬT KÝ' : VIEW === 'report' ? 'BÁO CÁO' : VIEW === 'weight' ? 'CÂN NẶNG' : 'TÀI KHOẢN';
+  $('#view').innerHTML = { home: homeView, log: logView, report: reportView, weight: weightView, account: accountView }[VIEW]();
   if (VIEW === 'home' || VIEW === 'report') drawWeight();
   if (VIEW === 'log') setupLog();
+  if (VIEW === 'weight') document.querySelectorAll('#view [data-rmw]').forEach(b => b.addEventListener('click', () => { S.weights.list = S.weights.list.filter(x => x.date !== b.dataset.rmw); save('weights'); render(); }));
 }
 function weekStrip() {
   const d = parseYmd(SEL), mon = addDays(SEL, -((d.getDay() + 6) % 7)), t = today();
@@ -790,6 +791,51 @@ function reportView() {
     + (RV.tab === 'day' ? dayReport() : weekReport());
 }
 
+/* ---------- Cân nặng: xu hướng ---------- */
+function weightView() {
+  const all = S.weights.list, tgt = S.profile.target, t0 = today();
+  if (!all.length) return `<div class="card"><h2>Cân nặng</h2><div class="empty">Chưa có số cân nào.</div><button class="btn wide" data-act="weight">Cập nhật cân nặng</button></div>`;
+  const from = RV.wr ? addDays(t0, -RV.wr + 1) : all[0].date, pts = all.filter(x => x.date >= from);
+  const trend = pts.map((p, i) => { const win = all.filter(x => x.date <= p.date && x.date > addDays(p.date, -7)); return win.reduce((a, x) => a + x.kg, 0) / win.length; });
+  const last = all[all.length - 1], first = all[0], at = d => { const c = all.filter(x => x.date <= addDays(t0, -d)); return c.length ? c[c.length - 1].kg : null; };
+  const d7 = at(7) != null ? last.kg - at(7) : null, d30 = at(30) != null ? last.kg - at(30) : null;
+  const spanD = Math.max(1, (parseYmd(last.date) - parseYmd(first.date)) / 864e5);
+  const rate4 = (() => { const a = all.filter(x => x.date >= addDays(t0, -28)); if (a.length < 2) return null; const d = (parseYmd(a[a.length - 1].date) - parseYmd(a[0].date)) / 864e5; return d >= 7 ? (a[a.length - 1].kg - a[0].kg) / d * 7 : null; })();
+  const W = 340, H = 210, L = 40, R = 8, TP = 10, B = 24;
+  const vals = pts.map(p => p.kg).concat(tgt ? [tgt] : []);
+  const lo = Math.floor(Math.min(...vals) - 0.5), hi = Math.ceil(Math.max(...vals) + 0.5), span = Math.max(1, (parseYmd(t0) - parseYmd(from)) / 864e5);
+  const x = d => L + (parseYmd(d) - parseYmd(from)) / 864e5 / span * (W - L - R), y = v => TP + (hi - v) / (hi - lo) * (H - TP - B);
+  const st = hi - lo > 8 ? 2 : 1; let g = '';
+  for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#3d3125" stroke-width=".6"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="10" fill="#7c6b58">${v}</text>`;
+  const line = trend.map((v, i) => (i ? 'L' : 'M') + x(pts[i].date).toFixed(1) + ' ' + y(v).toFixed(1)).join('');
+  const dl = d => d.slice(8) + '/' + d.slice(5, 7);
+  const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Xu hướng cân nặng" style="width:100%">${g}
+    ${tgt ? `<line x1="${L}" x2="${W - R}" y1="${y(tgt)}" y2="${y(tgt)}" stroke="#9db86a" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${W - R}" y="${y(tgt) - 5}" text-anchor="end" font-size="10" fill="#9db86a">mục tiêu ${f1(tgt)}</text>` : ''}
+    ${pts.map(p => `<circle cx="${x(p.date)}" cy="${y(p.kg)}" r="3" fill="#a8957f" opacity=".8"/>`).join('')}
+    ${pts.length > 1 ? `<path d="${line}" fill="none" stroke="#f0c46a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
+    <text x="${L}" y="${H - 6}" font-size="10" fill="#7c6b58">${dl(from)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end" font-size="10" fill="#7c6b58">hôm nay</text></svg>`;
+  const sg = v => v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + f1(Math.abs(v)) + ' kg';
+  const col = v => v == null || Math.abs(v) < 0.05 ? '' : ((v < 0) === (tgt ? tgt < last.kg : true) ? 'var(--ok)' : 'var(--pro)');
+  const left = tgt ? tgt - last.kg : null;
+  const eta = left != null && rate4 && Math.sign(left) === Math.sign(rate4) && Math.abs(rate4) > 0.05 ? fmtDMY(addDays(t0, Math.ceil(Math.abs(left) / Math.abs(rate4) * 7))) : null;
+  return `
+  <div class="card">
+    <div class="between"><span class="mute">Cân nặng hiện tại</span><button class="pill" data-act="weight">Cập nhật</button></div>
+    <div class="num" style="font-size:44px;font-weight:800;margin-top:4px">${f1(last.kg)} <small class="mute" style="font-size:16px">kg</small></div>
+    <div class="small mute">Ghi ngày ${fmtDMY(last.date)}${all.length > 1 ? ` · từ ${f1(first.kg)} kg ngày đầu: <b style="color:${col(last.kg - first.kg)}">${sg(last.kg - first.kg)}</b>` : ''}</div>
+  </div>
+  <div class="seg" style="margin-top:14px">${[[30, '30 ngày'], [90, '90 ngày'], [0, 'Tất cả']].map(([v, n]) => `<button class="pill ${RV.wr === v ? 'on' : ''}" data-act="wrange" data-v="${v}">${n}</button>`).join('')}</div>
+  <div class="card">${svg}<div class="between small mute" style="margin-top:6px"><span><i class="lg" style="background:#f0c46a"></i>Xu hướng (TB 7 ngày)</span><span><i class="lg" style="background:#a8957f;border-radius:50%;width:8px;height:8px"></i>Mỗi lần cân</span></div></div>
+  <div class="kv">
+    <div><b class="num" style="color:${col(d7)}">${sg(d7)}</b><span>So với 7 ngày trước</span></div>
+    <div><b class="num" style="color:${col(d30)}">${sg(d30)}</b><span>So với 30 ngày trước</span></div>
+    <div><b class="num" style="color:${col(rate4)}">${rate4 == null ? '–' : sg(rate4)}</b><span>Tốc độ 4 tuần (mỗi tuần)</span></div>
+    <div><b class="num">${left == null ? '–' : sg(left)}</b><span>${tgt ? 'Còn lại tới ' + f1(tgt) + ' kg' : 'Chưa đặt cân mục tiêu'}</span></div>
+  </div>
+  ${eta ? `<div class="note" style="margin-top:12px">Giữ tốc độ này, dự kiến đạt mục tiêu khoảng ${eta}.</div>` : ''}
+  <div class="card"><h2>Lịch sử</h2><div style="margin-top:8px">${[...all].reverse().slice(0, 30).map((w, i, a) => { const prev = a[i + 1]; const df = prev ? w.kg - prev.kg : null; return `<div class="item"><div class="grow num">${fmtDMY(w.date)}</div><b class="num">${f1(w.kg)} kg</b><span class="small num" style="width:64px;text-align:right;color:${col(df)}">${df == null ? '' : sg(df)}</span><button class="icon" data-rmw="${w.date}" aria-label="Xóa">${ICON.close}</button></div>`; }).join('')}</div></div>`;
+}
+
 /* ---------- 9. Tài khoản, hồ sơ ---------- */
 function accountView() {
   const p = S.profile, c = calc(p), g = T();
@@ -1036,6 +1082,7 @@ document.addEventListener('click', e => {
   else if (act === 'rnut') { RV.nut = a.dataset.v; render(); }
   else if (act === 'ropen') { RV.open = !RV.open; render(); }
   else if (act === 'wshift') { RV.wk = Math.min(0, RV.wk + +a.dataset.v); render(); }
+  else if (act === 'wrange') { RV.wr = +a.dataset.v; render(); }
   else if (act === 'wmode') { RV.wm = a.dataset.v; render(); }
   else if (act === 'profile') profileForm(false);
   else if (act === 'goalnew') goalWizard();
