@@ -182,6 +182,9 @@ const CAT_W = [
     m: { fib: 0.3575, sug: 0.4648, chol: 32.1773, salt: 0.1788, vA: 51.6267, vB1: 0.1073, vB12: 0.143, vB2: 0.0715, vB5: 0.6435, vB6: 0.2145, vC: 3.182, vE: 0.143, vH: 0.9296, vK: 0.7151, vPP: 3.9685, bca: 1.2156, ca: 19.4852, cu: 0.097, fol: 7.7941, fe: 1.2156, mgm: 19.8784, mn: 0.3218, p: 123.8112, kal: 189.882, se: 15.5881, zn: 1.2156 } }
 ,
   { name: 'Sữa chua vị tự nhiên TH True Yogurt', unit: 'g', kcal: 63, p: 3.3, c: 4.4, f: 3.6, sv: { n: 'Hộp', g: 100 }, cat: 'dairy', src: 'N', m: { sug: 4.3, salt: 0.1, ca: 105 } }
+,
+  { name: 'Sữa chua có đường Nuti milk (NutiMilk)', unit: 'g', kcal: 95, p: 3.5, c: 13.5, f: 3, sv: { n: 'Hộp', g: 100 }, cat: 'dairy',
+    m: { sug: 13.2, salt: 0.1, vA: 7.5, vB1: 0.2, vB5: 1, vB6: 0.2, vD: 1.8, vPP: 2.8, ca: 112 } }
 ];
 for (const w of CAT_W) CAT.unshift({ id: slugId(w.name), type: 'food', src: 'W', ...w });
 const CATMAP = Object.fromEntries(CAT.map(x => [x.id, x]));
