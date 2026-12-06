@@ -21,7 +21,6 @@ Giò lụa|g|136|21.5|0|5.5|||||||V
 Thịt bò nạc, sống|g|118|21|0|3.8|||||||V
 Thăn bò, sống|g|136|21.5|0|5|||||||U
 Thịt bò xay (90% nạc), sống|g|176|20|0|10|||||||U
-Trứng gà, sống|g|143|12.6|0.7|9.5|0|0.4|0.4|372|Quả (bỏ vỏ)|50|U
 Trứng gà luộc|g|155|12.6|1.1|10.6|0|1.1|0.3|373|Quả (bỏ vỏ)|50|U
 Lòng trắng trứng gà|g|52|10.9|0.7|0.2|0|0.7|0.4|0|Lòng trắng 1 quả|33|U
 Lòng đỏ trứng gà|g|322|15.9|3.6|26.5|0|0.6|0.1|1085|Lòng đỏ 1 quả|17|U
@@ -161,5 +160,11 @@ for (const [gid] of CAT_GROUPS) {
     CAT.push({ id: slugId(a[0]), name: a[0], unit: a[1], kcal: +a[2], p: +a[3], c: +a[4], f: +a[5], m, sv: a[10] && +a[11] ? { n: a[10], g: +a[11] } : null, type: 'food', cat: gid, src: a[a.length - 1] });
   }
 }
+/* Món đã đối chiếu với app Wao (nguồn W). Số trong ảnh Wao là theo khẩu phần, ở đây đã quy ra trên 100 g. */
+const CAT_W = [
+  { name: 'Trứng gà công nghiệp', unit: 'g', kcal: 140, p: 12.4, c: 1.4, f: 9.4, sv: { n: 'Quả (bỏ vỏ)', g: 50 }, cat: 'meat',
+    m: { sug: 0.4, chol: 428, salt: 0.4, vA: 201, vB1: 0, vB2: 0.4, vD: 2.4, vPP: 0, ca: 32, fe: 1.6, p: 159, kal: 207, zn: 1.2 } }
+];
+for (const w of CAT_W) CAT.unshift({ id: slugId(w.name), type: 'food', src: 'W', ...w });
 const CATMAP = Object.fromEntries(CAT.map(x => [x.id, x]));
 const CAT_SRC = { W: 'Viện Dinh dưỡng VN / nhãn hãng (theo app Wao)', V: 'Bảng thành phần thực phẩm Việt Nam', U: 'USDA FoodData Central', T: 'Ước tính trung bình, hãy sửa theo nhãn' };
