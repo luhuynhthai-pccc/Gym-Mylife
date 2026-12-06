@@ -217,6 +217,7 @@ function render() {
   $('#view').innerHTML = { home: homeView, log: logView, report: reportView, weight: weightView, account: accountView }[VIEW]();
   if (VIEW === 'home' || VIEW === 'report') drawWeight();
   if (VIEW === 'log') setupLog();
+  if (VIEW === 'weight') document.querySelectorAll('#view [data-wedit]').forEach(r => r.addEventListener('click', e => { if (!e.target.closest('[data-rmw]')) weightSheet(r.dataset.wedit); }));
   if (VIEW === 'weight') document.querySelectorAll('#view [data-rmw]').forEach(b => b.addEventListener('click', () => { { const w = S.weights.list.find(x => x.date === b.dataset.rmw); if (w && w.img) delImg(w.img); } S.weights.list = S.weights.list.filter(x => x.date !== b.dataset.rmw); save('weights'); render(); }));
 }
 function weekStrip() {
@@ -688,17 +689,18 @@ function exSheet() {
   });
 }
 const PIC = '<svg viewBox="0 0 64 64" width="64" height="64" fill="currentColor" aria-hidden="true"><rect x="8" y="8" width="48" height="48" rx="12" opacity=".4"/><circle cx="24" cy="25" r="5"/><path d="M12 48l14-12 8 7 8-6 10 11z"/></svg>';
-function weightSheet() {
+function weightSheet(d0) { // d0: mở lại một ngày đã ghi để xem hoặc sửa
   const all = S.weights.list, tgt = S.profile.target;
   const at = d => all.find(x => x.date === d);
-  const st = { blob: null, url: '', removed: false, ph: PIC };
-  let kg = curW(), date = today();
-  const el = sheet(`${hd('Ghi cân nặng')}
+  let date = d0 || today(); const ex = at(date);
+  const st = { blob: null, url: ex && ex.img || '', removed: false, ph: PIC };
+  let kg = ex ? ex.kg : curW();
+  const el = sheet(`${hd(ex ? 'Cân nặng ngày ' + fmtDMY(date) : 'Ghi cân nặng')}
     ${imgPickHtml(st, '+ Thêm ảnh chụp')}
     <div style="text-align:center;margin-top:18px"><b>Cân nặng hôm nay</b>${tgt ? `<div class="small mute" style="margin-top:2px">Mục tiêu ${f1(tgt)} kg</div>` : ''}</div>
     <div class="wz-num"><button class="icon" data-w="m" aria-label="Giảm 0,1 kg">−</button><div><input id="wk" inputmode="decimal" value="${iv(kg)}" aria-label="Cân nặng (kg)"><span>kg</span></div><button class="icon" data-w="p" aria-label="Tăng 0,1 kg">+</button></div>
     <label class="wrow" for="wd"><span class="mute">Ngày cân</span><input id="wd" type="date" value="${date}" max="${today()}"></label>
-    <button class="btn wide" id="ok" style="margin-top:22px">Lưu</button>`, { full: true });
+    <button class="btn wide" id="ok" style="margin-top:22px">${ex ? 'Lưu thay đổi' : 'Lưu'}</button>`, { full: true });
   bindImg(el, st);
   const wk = el.querySelector('#wk'), wd = el.querySelector('#wd');
   const setKg = v => { kg = Math.min(300, Math.max(25, Math.round(v * 10) / 10)); wk.value = iv(kg); };
@@ -850,7 +852,7 @@ function weightView() {
     <div><b class="num">${left == null ? '–' : sg(left)}</b><span>${tgt ? 'Còn lại tới ' + f1(tgt) + ' kg' : 'Chưa đặt cân mục tiêu'}</span></div>
   </div>
   ${eta ? `<div class="note" style="margin-top:12px">Giữ tốc độ này, dự kiến đạt mục tiêu khoảng ${eta}.</div>` : ''}
-  <div class="card"><h2>Lịch sử</h2><div style="margin-top:8px">${[...all].reverse().slice(0, 30).map((w, i, a) => { const prev = a[i + 1]; const df = prev ? w.kg - prev.kg : null; return `<div class="item">${safeImg(w.img) ? `<img class="wthumb" src="${esc(w.img)}" alt="Ảnh ngày ${fmtDMY(w.date)}">` : ''}<div class="grow num">${fmtDMY(w.date)}</div><b class="num">${f1(w.kg)} kg</b><span class="small num" style="width:64px;text-align:right;color:${col(df)}">${df == null ? '' : sg(df)}</span><button class="icon" data-rmw="${w.date}" aria-label="Xóa">${ICON.close}</button></div>`; }).join('')}</div></div>`;
+  <div class="card"><h2>Lịch sử</h2><div style="margin-top:8px">${[...all].reverse().slice(0, 30).map((w, i, a) => { const prev = a[i + 1]; const df = prev ? w.kg - prev.kg : null; return `<div class="item" data-wedit="${w.date}" role="button" tabindex="0">${safeImg(w.img) ? `<img class="wthumb" src="${esc(w.img)}" alt="Ảnh ngày ${fmtDMY(w.date)}">` : ''}<div class="grow num">${fmtDMY(w.date)}</div><b class="num">${f1(w.kg)} kg</b><span class="small num" style="width:64px;text-align:right;color:${col(df)}">${df == null ? '' : sg(df)}</span><button class="icon" data-rmw="${w.date}" aria-label="Xóa">${ICON.close}</button></div>`; }).join('')}</div></div>`;
 }
 
 /* ---------- 9. Tài khoản, hồ sơ ---------- */
