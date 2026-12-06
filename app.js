@@ -84,7 +84,7 @@ const DEMO_KEY = 'nutri-demo-v1', MODE_KEY = 'nutri-mode';
 let SB = null, USER = null, MODE = null;
 const S = { profile: null, foods: null, weights: null, days: {} };
 let SEL = today(), VIEW = 'home', RANGE = 7;
-const RV = { tab: 'day', d: today(), open: false, nut: 'p' };
+const RV = { tab: 'day', d: today(), open: false, nut: 'p', wk: 0, wm: 'in' };
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
@@ -317,7 +317,7 @@ function entryRow(e) {
 }
 function drawWeight() {
   const box = $('#wchart'); if (!box) return;
-  const days = VIEW === 'report' ? RANGE : 30, from = addDays(today(), -days + 1);
+  const days = 30, from = addDays(today(), -days + 1);
   let pts = S.weights.list.filter(x => x.date >= from);
   if (!pts.length) { box.innerHTML = '<div class="empty">Cập nhật cân nặng để xem biểu đồ.</div>'; return; }
   const draw = () => {
@@ -717,31 +717,40 @@ function weightSheet() {
 
 /* ---------- 8. Báo cáo ---------- */
 function weekReport() {
-  const g = T(), t = today(), ds = Array.from({ length: RANGE }, (_, i) => addDays(t, i - RANGE + 1));
-  const rows = ds.map(d => ({ d, ...totals(d), n: day(d).entries.length, w: day(d).water }));
-  const logged = rows.filter(r => r.n), n = logged.length || 1;
+  const g = T(), td = TDEE(), t0 = today(), mon = addDays(t0, -((parseYmd(t0).getDay() + 6) % 7) + 7 * RV.wk);
+  const ds = Array.from({ length: 7 }, (_, i) => addDays(mon, i)), sun = ds[6];
+  const rows = ds.map(d => ({ d, ...totals(d), n: day(d).entries.length, w: day(d).water, fut: d > t0 }));
+  const logged = rows.filter(r => r.n), n = logged.length || 1, dm = RV.wm === 'def';
+  const val = r => dm ? td - r.kcal : r.kcal, goal = dm ? td - g.kcal : g.kcal;
+  const vs = logged.map(val), step = 500;
+  const hi = Math.ceil(Math.max(goal, ...vs, 500) / step) * step, lo = dm ? Math.floor(Math.min(0, goal, ...vs) / step) * step : 0;
+  const W = 340, H = 190, L = 44, B = 24, T0 = 8, y = v => T0 + (H - B - T0) * (1 - (v - lo) / (hi - lo)), bw = (W - L - 8) / 7;
+  let ticks = ''; for (let v = lo; v <= hi; v += step) ticks += `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#3d3125" stroke-width="${v === 0 && dm ? 1.5 : .6}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="10" fill="#7c6b58">${f0(v)}</text>`;
+  const bars = rows.map((r, i) => { const x = L + 8 + i * bw + bw * 0.2, w = bw * 0.6, v = val(r), yy = y(Math.max(v, 0)), hh = Math.max(2, Math.abs(y(v) - y(0)));
+    const bad = dm ? v < 0 : v > g.kcal * 1.1;
+    return `<text x="${x + w / 2}" y="${H - 6}" text-anchor="middle" font-size="11" fill="${r.d === t0 ? '#f0c46a' : '#a8957f'}">${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'][i]}</text>` + (r.n ? `<rect x="${x}" y="${v >= 0 ? y(v) : y(0)}" width="${w}" height="${Math.abs(y(v) - y(0)) || 2}" rx="4" fill="${bad ? '#e0694b' : '#d9a441'}"/>` : `<rect x="${x}" y="${y(0) - 2}" width="${w}" height="2" rx="1" fill="#3a2e21"/>`); }).join('');
+  const sumIn = logged.reduce((a, r) => a + r.kcal, 0), sumDef = logged.reduce((a, r) => a + (td - r.kcal), 0);
   const avg = k => logged.reduce((a, r) => a + r[k], 0) / n;
-  const max = Math.max(g.kcal * 1.25, ...rows.map(r => r.kcal));
-  const hitP = logged.filter(r => r.p >= g.p * 0.9).length;
-  const inK = logged.filter(r => Math.abs(r.kcal - g.kcal) <= g.kcal * 0.1).length;
-  const step = RANGE > 7 ? 5 : 1;
+  const bmr = calc(S.profile).bmr, avgK = sumIn / n;
+  let tip = '';
+  if (logged.length && avgK < bmr) tip = `Calo trung bình ${f0(avgK)} kcal, thấp hơn BMR ${f0(bmr)} kcal. Nên nạp tối thiểu bằng BMR để tránh mất cơ.`;
+  else if (logged.length && !dm && avgK > g.kcal * 1.1) tip = `Calo trung bình vượt mục tiêu ${f0(avgK - g.kcal)} kcal/ngày.`;
+  else if (logged.length && dm && sumDef < 0) tip = `Tuần này đang dư ${f0(-sumDef)} kcal so với TDEE.`;
+  const lab = d => d.slice(8) + '/' + d.slice(5, 7);
   return `
-  <div class="seg">${[7, 14, 30].map(r => `<button class="pill ${r === RANGE ? 'on' : ''}" data-act="range" data-v="${r}">${r} ngày</button>`).join('')}</div>
-  <div class="card">
-    <div class="between"><h2>Calo mỗi ngày</h2><span class="small mute num">mục tiêu ${f0(g.kcal)}</span></div>
-    <div class="bars">${rows.map(r => `<div class="col ${!r.n ? 'none' : r.kcal > g.kcal * 1.1 ? 'over' : ''}" title="${r.d}: ${f0(r.kcal)} kcal"><i style="height:${r.kcal / max * 100}%"></i></div>`).join('')}<div class="tgt" style="bottom:${g.kcal / max * 100}%"></div></div>
-    <div class="axis">${rows.map((r, i) => `<span>${(RANGE - 1 - i) % step === 0 ? parseYmd(r.d).getDate() : ''}</span>`).join('')}</div>
-    <div class="kv">
-      <div><b class="num">${logged.length}/${RANGE}</b><span>Ngày có ghi chép</span></div>
-      <div><b class="num">${f0(avg('kcal'))}</b><span>Calo trung bình</span></div>
-      <div><b class="num">${inK}</b><span>Ngày calo trong ±10% mục tiêu</span></div>
-      <div><b class="num">${hitP}</b><span>Ngày đủ đạm (≥90%)</span></div>
-    </div>
-  </div>
+  <div class="between rnav"><button class="icon" data-act="wshift" data-v="-1" aria-label="Tuần trước">‹</button><b>${lab(mon)} – ${lab(sun)}</b><button class="icon" data-act="wshift" data-v="1" aria-label="Tuần sau" ${RV.wk >= 0 ? 'disabled' : ''}>›</button></div>
+  <div class="seg" style="margin-top:12px">${[['in', 'Lượng tiêu thụ'], ['def', 'Thâm hụt']].map(([k, nm]) => `<button class="pill ${RV.wm === k ? 'on' : ''}" data-act="wmode" data-v="${k}">${nm}</button>`).join('')}</div>
+  <div class="card"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ calo theo ngày" style="width:100%">${ticks}
+    <line x1="${L}" x2="${W}" y1="${y(goal)}" y2="${y(goal)}" stroke="#c8693f" stroke-width="1.5" stroke-dasharray="5 4"/>${bars}</svg>
+    <div class="between small mute" style="margin-top:8px"><span><i class="lg dash"></i>${dm ? 'Thâm hụt mục tiêu' : 'Mục tiêu ngày'} ${f0(goal)}</span><span><i class="lg"></i>Dữ liệu ghi nhận</span></div></div>
+  <div class="two"><div class="card"><span class="small mute">${dm ? 'Thâm hụt mục tiêu tuần' : 'Mục tiêu tuần'}</span><div class="num" style="font-size:22px;font-weight:700;margin-top:4px">${f0(goal * 7)} <small class="mute">kcal</small></div></div>
+    <div class="card"><span class="small mute">${dm ? 'Thâm hụt thực tế' : 'Đã nạp trong tuần'}</span><div class="num" style="font-size:22px;font-weight:700;margin-top:4px">${f0(dm ? sumDef : sumIn)} <small class="mute">kcal</small></div></div></div>
+  ${dm && logged.length ? `<div class="small mute" style="margin:10px 2px 0">Tương đương ${sumDef >= 0 ? 'giảm' : 'tăng'} khoảng ${f1(Math.abs(sumDef) / 7700)} kg mỡ (1 kg ≈ 7.700 kcal), tính trên ${logged.length} ngày có ghi.</div>` : ''}
+  ${tip ? `<div class="note" style="margin-top:12px">${esc(tip)}</div>` : ''}
   <div class="card">
     <h2>Macro trung bình / ngày</h2>
     <div style="margin-top:14px">${macroBars({ p: avg('p'), c: avg('c'), f: avg('f') }, g)}</div>
-    <div class="small mute" style="margin-top:12px">Tính trên ${logged.length} ngày có ghi chép · nước trung bình ${f0(avg('w'))} ml</div>
+    <div class="small mute" style="margin-top:12px">Tính trên ${logged.length} ngày có ghi chép · ${logged.filter(r => r.p >= g.p * 0.9).length} ngày đủ đạm (≥90%)</div>
   </div>
   <div class="card"><div class="between"><h2>Cân nặng</h2><button class="pill" data-act="weight">Cập nhật</button></div><div class="chart" id="wchart"></div></div>`;
 }
@@ -791,7 +800,7 @@ function dayReport() {
       <p class="small mute" style="margin:10px 0 0">Dấu – là chưa có số liệu. Khuyến nghị theo bảng của app Wao.</p>` : ''}</div>`;
 }
 function reportView() {
-  return `<div class="seg" style="margin-bottom:4px"><button class="pill ${RV.tab === 'day' ? 'on' : ''}" data-act="rtab" data-v="day">Ngày</button><button class="pill ${RV.tab === 'week' ? 'on' : ''}" data-act="rtab" data-v="week">Tuần / Tháng</button></div>`
+  return `<div class="seg" style="margin-bottom:4px"><button class="pill ${RV.tab === 'day' ? 'on' : ''}" data-act="rtab" data-v="day">Ngày</button><button class="pill ${RV.tab === 'week' ? 'on' : ''}" data-act="rtab" data-v="week">Tuần</button></div>`
     + (RV.tab === 'day' ? dayReport() : weekReport());
 }
 
@@ -1040,7 +1049,8 @@ document.addEventListener('click', e => {
   else if (act === 'rshift') { const n = addDays(RV.d, +a.dataset.v); if (n <= today()) { RV.d = n; render(); } }
   else if (act === 'rnut') { RV.nut = a.dataset.v; render(); }
   else if (act === 'ropen') { RV.open = !RV.open; render(); }
-  else if (act === 'range') { RANGE = +a.dataset.v; render(); }
+  else if (act === 'wshift') { RV.wk = Math.min(0, RV.wk + +a.dataset.v); render(); }
+  else if (act === 'wmode') { RV.wm = a.dataset.v; render(); }
   else if (act === 'profile') profileForm(false);
   else if (act === 'goalnew') goalWizard();
   else if (act === 'library') librarySheet();
