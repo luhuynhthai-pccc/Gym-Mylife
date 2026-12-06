@@ -274,7 +274,7 @@ details.more input{background:var(--s2)}
 .qm{display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 14px;border-radius:16px;background:var(--s2);text-align:left;font-weight:600;font-size:15px}
 .qe{font-size:22px}
 
-.sug{margin-top:10px}.sg{display:grid;grid-template-columns:92px 1fr;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.sg b{color:var(--gold2)}
+.sug{margin-top:10px}.sg{display:grid;grid-template-columns:84px 1fr;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.sg b{color:var(--gold2)}
 .sg2{padding:6px 0 6px 100px;font-size:13px;color:var(--mute)}
 
 /* ---------- wizard mục tiêu ---------- */

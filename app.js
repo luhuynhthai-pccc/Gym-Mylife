@@ -754,33 +754,32 @@ const STAPLE = /ức gà|trứng|sữa chua|cá ngừ|tôm|đậu hũ|sữa tư�
 const PRI = f => { const i = ['ức gà', 'trứng', 'sữa chua', 'cá ngừ'].findIndex(k => f.name.toLowerCase().includes(k)); return i < 0 ? 9 : i; };
 function suggestions(t, g) {
   const out = [], pool = allFoods().filter(f => f.type === 'food' && f.kcal > 0 && STAPLE.test(f.name));
-  const amt = (f, need, key) => {
-    const per100 = key === 'fib' ? (f.m && f.m.fib) : f[key]; if (!per100) return null;
-    let gr = Math.round(need / per100 * 100 / 10) * 10; gr = Math.max(10, Math.min(gr, key === 'fib' ? 200 : 150));
-    const n = f.sv && f.sv.g ? Math.round(gr / f.sv.g * 10) / 10 : 0;
-    return `${f.name.replace(/\s*\(.*\)$/, '')} ${gr} g${n >= 0.5 ? ` (≈ ${f1(n)} ${f.sv.n.toLowerCase()})` : ''} → ${key === 'fib' ? f1(per100 * gr / 100) + ' g xơ' : f1(per100 * gr / 100) + ' g đạm, ' + f0(f.kcal * gr / 100) + ' kcal'}`;
+  const one = (f, need, key) => { // gợi ý ngắn: "Ức gà 100 g"
+    const per100 = key === 'fib' ? (f.m && f.m.fib) : f[key]; if (!per100) return '';
+    const gr = Math.max(10, Math.min(Math.round(need / per100 * 10) * 10, key === 'fib' ? 200 : 150));
+    return `${f.name.replace(/\s*\(.*\)$/, '')} ${gr} g`;
   };
   const kLeft = g.kcal - t.kcal;
-  if (kLeft > 150) out.push(['Calo', `Còn thiếu ${f0(kLeft)} kcal so với mục tiêu. Ăn đủ để giữ cơ và không bị đói dồn vào ngày mai.`]);
-  else if (kLeft < -100) out.push(['Calo', `Vượt ${f0(-kLeft)} kcal so với mục tiêu. Không cần bù bằng nhịn ăn, chỉ cần ăn đúng mục tiêu từ bữa sau.`]);
-  else out.push(['Calo', 'Calo trong ngày đang sát mục tiêu, rất tốt.']);
+  if (kLeft > 150) out.push(['Calo', `Thiếu ${f0(kLeft)} kcal.`]);
+  else if (kLeft < -100) out.push(['Calo', `Dư ${f0(-kLeft)} kcal, bữa sau ăn đúng mục tiêu là đủ.`]);
   const pGap = g.p - t.p;
   if (pGap > g.p * 0.1) {
-    const ideas = pool.filter(f => f.p / f.kcal >= 0.12).sort((x, y) => PRI(x) - PRI(y) || y.p / y.kcal - x.p / x.kcal).slice(0, 3).map(f => amt(f, pGap, 'p')).filter(Boolean);
-    out.push(['Chất đạm', `Còn thiếu ${f0(pGap)} g đạm. Gợi ý (có thể chia ra nhiều bữa): ` + (ideas.length ? '' : 'thịt nạc, trứng, sữa chua không đường.')], ...ideas.map(x => ['•', x]));
-  } else out.push(['Chất đạm', 'Đã đạt khoảng ' + f0(t.p / g.p * 100) + '% mục tiêu đạm.']);
-  const fib = t.m.fib || 0, fibT = RDA.fib;
-  if (fib < fibT * 0.6) {
-    const ideas = pool.filter(f => f.m && f.m.fib >= 2 && f.kcal < 120).sort((x, y) => y.m.fib / y.kcal - x.m.fib / x.kcal).slice(0, 2).map(f => amt(f, Math.min(fibT - fib, 12), 'fib')).filter(Boolean);
-    out.push(['Chất xơ', `Chất xơ mới ${f1(fib)} / ${fibT} g (chỉ tính các món có số liệu xơ). Thêm rau, trái cây:`], ...ideas.map(x => ['•', x]));
+    const f = pool.filter(f => f.p / f.kcal >= 0.12).sort((x, y) => PRI(x) - PRI(y) || y.p / y.kcal - x.p / x.kcal)[0];
+    out.push(['Đạm', `Thiếu ${f0(pGap)} g${f ? `, thêm ${one(f, pGap, 'p')}` : ''}.`]);
   }
-  if (g.f && t.f > g.f * 1.15) out.push(['Chất béo', `Chất béo ${f0(t.f)} g, vượt mục tiêu ${f0(g.f)} g. Ưu tiên nướng, luộc, hạn chế chiên xào dầu.`]);
-  if ((t.m.sug || 0) > RDA.sug) out.push(['Đường', `Đường ${f1(t.m.sug)} g, vượt khuyến nghị ${RDA.sug} g (thường do nước ngọt, sữa đặc, cà phê sữa).`]);
-  if ((t.m.salt || 0) > RDA.salt) out.push(['Muối', `Muối ${f1(t.m.salt)} g, vượt ${RDA.salt} g. Giảm nước chấm, nước dùng, uống đủ nước.`]);
-  if ((t.m.chol || 0) > RDA.chol) out.push(['Cholesterol', `Cholesterol ${f0(t.m.chol)} mg, vượt mức ${RDA.chol} mg. Cân đối lại số trứng/nội tạng những ngày tới.`]);
+  const fib = t.m.fib || 0;
+  if (fib < RDA.fib * 0.6) {
+    const f = pool.filter(f => f.m && f.m.fib >= 2 && f.kcal < 120).sort((x, y) => y.m.fib / y.kcal - x.m.fib / x.kcal)[0];
+    out.push(['Chất xơ', `${f1(fib)}/${RDA.fib} g${f ? `, thêm ${one(f, Math.min(RDA.fib - fib, 12), 'fib')}` : ', thêm rau, trái cây'}.`]);
+  }
+  if (g.f && t.f > g.f * 1.15) out.push(['Béo', `Vượt ${f0(t.f - g.f)} g, hạn chế chiên xào.`]);
+  if ((t.m.sug || 0) > RDA.sug) out.push(['Đường', `Vượt ${f0(t.m.sug - RDA.sug)} g, bớt nước ngọt.`]);
+  if ((t.m.salt || 0) > RDA.salt) out.push(['Muối', `Vượt ${f1(t.m.salt - RDA.salt)} g, bớt nước chấm.`]);
+  if ((t.m.chol || 0) > RDA.chol) out.push(['Cholesterol', `Vượt ${f0(t.m.chol - RDA.chol)} mg, bớt trứng/nội tạng.`]);
   const w = waterGoal(), wd = day(RV.d).water;
-  if (wd < w * 0.7) out.push(['Nước', `Mới uống ${f0(wd)} / ${f0(w)} ml nước.`]);
-  return out;
+  if (wd < w * 0.7) out.push(['Nước', `${f0(wd)}/${f0(w)} ml, uống thêm.`]);
+  if (!out.length) out.push(['Hôm nay', 'Đã đạt mục tiêu, giữ vậy nhé.']);
+  return out.slice(0, 5);
 }
 function dayReport() {
   const g = T(), d = RV.d, t = totals(d), es = day(d).entries;
@@ -797,7 +796,7 @@ function dayReport() {
     <div class="rkcal num">${f0(t.kcal)}<small> / ${f0(g.kcal)} kcal</small></div>
     <div class="rbar"><i style="width:${pct}%"></i></div></div>
   <div class="card"><h2>Tổng quan dinh dưỡng & đa lượng</h2><div style="margin-top:14px">${macroBars(t, g)}</div></div>
-  ${es.length ? `<div class="card"><div class="between"><h2>Đề xuất cuối ngày</h2></div><div class="sug">${suggestions(t, g).map(([k, tx]) => k === '•' ? `<div class="sg2">${esc(tx)}</div>` : `<div class="sg"><b>${k}</b><span>${esc(tx)}</span></div>`).join('')}</div><p class="small mute" style="margin:10px 0 0">Gợi ý tham khảo dựa trên số liệu đã ghi, không thay thế tư vấn của chuyên gia dinh dưỡng.</p></div>` : ''}
+  ${es.length ? `<div class="card"><div class="between"><h2>Đề xuất cuối ngày</h2></div><div class="sug">${suggestions(t, g).map(([k, tx]) => k === '•' ? `<div class="sg2">${esc(tx)}</div>` : `<div class="sg"><b>${k}</b><span>${esc(tx)}</span></div>`).join('')}</div></div>` : ''}
   <div class="card"><div class="between"><h2>Thực phẩm đóng góp nhiều nhất</h2></div>
     <div class="seg" style="margin:12px 0">${Object.entries(NUT).map(([k, [n]]) => `<button class="pill ${RV.nut === k ? 'on' : ''}" data-act="rnut" data-v="${k}">${n}</button>`).join('')}</div>
     ${top.length ? top.map(x => `<div class="ent">${thumb({ name: x.name, img: food(x.foodId)?.img })}<div class="grow"><div class="nm">${esc(x.name)}</div></div><b class="num">${f1(x.v)} g</b></div>`).join('') : '<p class="mute small">Chưa có món nào trong ngày này.</p>'}</div>
