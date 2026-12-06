@@ -4,7 +4,7 @@
    Cột: tên | đơn vị | kcal | đạm | bột | béo | xơ | đường | muối(g) | cholesterol(mg) | tên khẩu phần | g khẩu phần | nguồn */
 const CAT_GROUPS = [
   ['meat', 'Thịt, cá, trứng'], ['dairy', 'Sữa & chế phẩm'], ['carb', 'Tinh bột & đậu'], ['veg', 'Rau củ'],
-  ['fruit', 'Trái cây'], ['fat', 'Dầu mỡ & hạt'], ['sauce', 'Gia vị & nước chấm'], ['drink', 'Đồ uống & đường'], ['supp', 'Bổ sung']
+  ['fruit', 'Trái cây'], ['fat', 'Dầu mỡ & hạt'], ['sauce', 'Gia vị & nước chấm'], ['drink', 'Đồ uống & đường'], ['dish', 'Món ăn'], ['supp', 'Bổ sung']
 ];
 const CAT_RAW = {
   meat: `Ức gà có da, sống|g|134|22.9|0|4.7|||||||W
@@ -143,6 +143,7 @@ Nước dừa|ml|19|0.7|3.7|0.2|1.1|2.6|0.1|0|Trái|300|U
 Bia|ml|43|0.5|3.6|0|0|0|0|0|Lon|330|U
 Đường cát trắng|g|387|0|100|0|0|100|0|0|Muỗng cà phê|4|U
 Mật ong|g|304|0.3|82.4|0|0.2|82.1|0|0|Muỗng cà phê|7|U`,
+  dish: ``,
   supp: `Whey protein (sửa theo nhãn)|g|400|80|8|5|0|4|0.5|||Muỗng|30|T
 Whey isolate (sửa theo nhãn)|g|370|90|2|1|0|1|0.5|||Muỗng|30|T
 Creatine monohydrate|g|0|0|0|0|0|0|0|0|Muỗng|5|T`
@@ -151,6 +152,7 @@ const slugId = s => 'c-' + s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/�
 const CAT = [];
 for (const [gid] of CAT_GROUPS) {
   for (const line of CAT_RAW[gid].split('\n')) {
+    if (!line.trim()) continue;
     const a = line.split('|'), n = x => (x === undefined || x === '' ? undefined : +x);
     const m = {};
     [['fib', 6], ['sug', 7], ['salt', 8], ['chol', 9]].forEach(([k, i]) => { const v = n(a[i]); if (v !== undefined) m[k] = v; });
@@ -172,6 +174,9 @@ const CAT_W = [
     m: { fib: 1.6, sug: 3.2, salt: 0.08, vA: 5.0, vB1: 0.06, vB2: 0.04, vB5: 0.14, vB6: 0.1, vC: 41.0, vE: 0.16, vH: 1.2, vK: 60.0, vPP: 0.4, bca: 65.0, ca: 48.0, cu: 0.18, fol: 43.0, fe: 1.1, mgm: 13.0, mn: 0.44, p: 31.0, kal: 190.0, se: 2.2, zn: 0.8 } }
 ,
   { name: 'Bánh gạo vị ngọt dịu One One', unit: 'g', kcal: 480, p: 5, c: 74, f: 18, sv: { n: 'Gói', g: 10 }, cat: 'carb', m: { salt: 1 } }
+,
+  { name: 'Phở gà', unit: 'g', kcal: 97.2, p: 4.68, c: 14.18, f: 2.44, sv: { n: 'Tô', g: 500 }, cat: 'dish',
+    m: { fib: 0.06, sug: 0.32, chol: 11.3, salt: 1.56, vA: 21.24, vB1: 0.04, vB12: 0.06, vB2: 0.08, vB5: 0.12, vB6: 0.06, vC: 3.18, vE: 0.04, vH: 0.02, vK: 6.76, vPP: 1.18, bca: 66.14, ca: 13.94, cu: 0.0139, fol: 1.84, fe: 0.44, mgm: 5.6, mn: 0.04, p: 55.64, kal: 51.94, se: 2.2, zn: 0.28 } }
 ];
 for (const w of CAT_W) CAT.unshift({ id: slugId(w.name), type: 'food', src: 'W', ...w });
 const CATMAP = Object.fromEntries(CAT.map(x => [x.id, x]));
