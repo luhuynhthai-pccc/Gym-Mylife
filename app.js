@@ -759,7 +759,7 @@ function suggestions(t, g) {
   const pGap = g.p - t.p;
   if (pGap > g.p * 0.1) {
     const ideas = pool.filter(f => f.p / f.kcal >= 0.12).sort((x, y) => PRI(x) - PRI(y) || y.p / y.kcal - x.p / x.kcal).slice(0, 3).map(f => amt(f, pGap, 'p')).filter(Boolean);
-    out.push(['Chất đạm', `Còn thiếu ${f0(pGap)} g đạm. Có thể bổ sung: ` + (ideas.length ? '' : 'thịt nạc, trứng, sữa chua không đường.')], ...ideas.map(x => ['•', x]));
+    out.push(['Chất đạm', `Còn thiếu ${f0(pGap)} g đạm. Gợi ý (có thể chia ra nhiều bữa): ` + (ideas.length ? '' : 'thịt nạc, trứng, sữa chua không đường.')], ...ideas.map(x => ['•', x]));
   } else out.push(['Chất đạm', 'Đã đạt khoảng ' + f0(t.p / g.p * 100) + '% mục tiêu đạm.']);
   const fib = t.m.fib || 0, fibT = RDA.fib;
   if (fib < fibT * 0.6) {
