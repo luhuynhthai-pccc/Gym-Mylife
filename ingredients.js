@@ -185,6 +185,9 @@ const CAT_W = [
 ,
   { name: 'Sữa chua có đường Nuti milk (NutiMilk)', unit: 'g', kcal: 95, p: 3.5, c: 13.5, f: 3, sv: { n: 'Hộp', g: 100 }, cat: 'dairy',
     m: { sug: 13.2, salt: 0.1, vA: 7.5, vB1: 0.2, vB5: 1, vB6: 0.2, vD: 1.8, vPP: 2.8, ca: 112 } }
+,
+  { name: 'Nước tăng lực hương dâu Sting (Sting)', unit: 'ml', kcal: 78.125, p: 0, c: 19.5312, f: 0, sv: { n: 'Lon', g: 320 }, cat: 'drink', src: 'N',
+    m: { sug: 19.5312, salt: 0.0625, vB12: 0.1562, vB6: 0.3125, vPP: 2.2188 } }
 ];
 for (const w of CAT_W) CAT.unshift({ id: slugId(w.name), type: 'food', src: 'W', ...w });
 const CATMAP = Object.fromEntries(CAT.map(x => [x.id, x]));
