@@ -194,6 +194,9 @@ const CAT_W = [
 ,
   { name: 'Trứng gà công nghiệp, ốp la', unit: 'g', kcal: 178, p: 12.8, c: 1.4, f: 13.4, sv: { n: 'Quả', g: 50 }, cat: 'meat',
     m: { sug: 0.4, chol: 445.6, salt: 0.4, vA: 209.2, vB1: 0, vB2: 0.4, vD: 2.6, vPP: 0, ca: 33.2, fe: 1.8, p: 165.6, kal: 215.6, zn: 1.4 } }
+,
+  { name: 'Cơm gà nướng + ốp la', unit: 'g', kcal: 188.1579, p: 8.8929, c: 25.9502, f: 5.2503, sv: { n: 'Phần', g: 398.07 }, cat: 'dish',
+    m: { fib: 0.201, sug: 0.0502, chol: 79.0816, salt: 0.6029, vA: 29.8942, vB1: 0.0754, vB12: 0.1256, vB2: 0.1256, vB5: 0.5275, vB6: 0.1507, vC: 0.0754, vD: 0.3517, vE: 0.1005, vH: 0.9797, vK: 1.0802, vPP: 1.7585, bca: 0.5778, ca: 17.7607, cu: 0.0929, fol: 3.8184, fe: 0.8792, mgm: 9.5712, mn: 0.3015, p: 97.8722, kal: 164.8203, se: 16.0273, zn: 1.1305 } }
 ];
 for (const w of CAT_W) CAT.unshift({ id: slugId(w.name), type: 'food', src: 'W', ...w });
 /* Ảnh món (cắt từ app Wao, lưu trong thư mục img/) — gắn theo tên món */
