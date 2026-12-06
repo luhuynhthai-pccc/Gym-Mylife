@@ -84,6 +84,7 @@ const DEMO_KEY = 'nutri-demo-v1', MODE_KEY = 'nutri-mode';
 let SB = null, USER = null, MODE = null;
 const S = { profile: null, foods: null, weights: null, days: {} };
 let SEL = today(), VIEW = 'home', RANGE = 7;
+const RV = { tab: 'day', d: today(), open: false, nut: 'p' };
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
@@ -674,7 +675,7 @@ function weightSheet() {
 }
 
 /* ---------- 8. Báo cáo ---------- */
-function reportView() {
+function weekReport() {
   const g = T(), t = today(), ds = Array.from({ length: RANGE }, (_, i) => addDays(t, i - RANGE + 1));
   const rows = ds.map(d => ({ d, ...totals(d), n: day(d).entries.length, w: day(d).water }));
   const logged = rows.filter(r => r.n), n = logged.length || 1;
@@ -702,6 +703,39 @@ function reportView() {
     <div class="small mute" style="margin-top:12px">Tính trên ${logged.length} ngày có ghi chép · nước trung bình ${f0(avg('w'))} ml</div>
   </div>
   <div class="card"><div class="between"><h2>Cân nặng</h2><button class="pill" data-act="weight">Cập nhật</button></div><div class="chart" id="wchart"></div></div>`;
+}
+
+/* Khuyến nghị / ngày cho vi chất (theo bảng của app Wao); đạm, đường bột, béo lấy từ mục tiêu cá nhân */
+const RDA = { fib: 37, sug: 52, chol: 299, salt: 5, vA: 850, vB1: 1.3, vB12: 2.4, vB2: 1.5, vB5: 5, vB6: 1.3, vB9: 400, vC: 100, vD: 15, vE: 6.5, vH: 30, vK: 150, vPP: 16,
+  ca: 800, cu: 0.9, fol: 400, iod: 150, fe: 7.9, mgm: 340, mn: 2.3, p: 700, kal: 4000, se: 34, zn: 10 };
+function dayReport() {
+  const g = T(), d = RV.d, t = totals(d), es = day(d).entries;
+  const isToday = d === today(), pct = g.kcal ? Math.min(100, t.kcal / g.kcal * 100) : 0;
+  const tot = (n, v, m, u) => `<div class="rrow"><span>${n}</span><span class="num">${v == null ? '–' : f1(v)}</span><span class="num mute">${m == null ? '–' : f1(m) + ' ' + u}</span></div>`;
+  const sub = grp => MICRO.filter(m => m[3] === grp).map(([id, n, u]) => `<div class="rrow sub"><span>${n}</span><span class="num">${t.m[id] == null ? '–' : f1(t.m[id])}</span><span class="num mute">${RDA[id] == null ? '–' : f1(RDA[id]) + ' ' + u}</span></div>`).join('');
+  const NUT = { p: ['Chất đạm', 'p'], c: ['Đường bột', 'c'], f: ['Chất béo', 'f'] };
+  const by = {};
+  for (const e of es) { const k = e.foodId || e.name; (by[k] = by[k] || { name: e.name, foodId: e.foodId, v: 0 }).v += e[RV.nut]; }
+  const top = Object.values(by).filter(x => x.v > 0).sort((x, y) => y.v - x.v).slice(0, 8);
+  return `
+  <div class="between rnav"><button class="icon" data-act="rshift" data-v="-1" aria-label="Ngày trước">‹</button><b>${dateLabel(d)}</b><button class="icon" data-act="rshift" data-v="1" aria-label="Ngày sau" ${isToday ? 'disabled' : ''}>›</button></div>
+  <div class="card"><div class="between"><span class="mute">Calo nạp vào</span><span class="small mute">${es.length} món</span></div>
+    <div class="rkcal num">${f0(t.kcal)}<small> / ${f0(g.kcal)} kcal</small></div>
+    <div class="rbar"><i style="width:${pct}%"></i></div></div>
+  <div class="card"><h2>Tổng quan dinh dưỡng & đa lượng</h2><div style="margin-top:14px">${macroBars(t, g)}</div></div>
+  <div class="card"><div class="between"><h2>Thực phẩm đóng góp nhiều nhất</h2></div>
+    <div class="seg" style="margin:12px 0">${Object.entries(NUT).map(([k, [n]]) => `<button class="pill ${RV.nut === k ? 'on' : ''}" data-act="rnut" data-v="${k}">${n}</button>`).join('')}</div>
+    ${top.length ? top.map(x => `<div class="ent">${thumb({ name: x.name, img: food(x.foodId)?.img })}<div class="grow"><div class="nm">${esc(x.name)}</div></div><b class="num">${f1(x.v)} g</b></div>`).join('') : '<p class="mute small">Chưa có món nào trong ngày này.</p>'}</div>
+  <div class="card"><button class="pill" style="width:100%" data-act="ropen">${RV.open ? 'Ẩn' : 'So sánh các chỉ số khác'} ${RV.open ? '▴' : '▾'}</button>
+    ${RV.open ? `<div class="rtab"><div class="rrow rh"><span></span><span>Tổng</span><span>Mục tiêu / Khuyến nghị</span></div>
+      ${tot('Năng lượng', t.kcal, g.kcal, 'kcal')}${tot('Đường bột (carb)', t.c, g.c, 'g')}${sub('carb')}${tot('Chất béo (fat)', t.f, g.f, 'g')}${tot('Chất đạm (protein)', t.p, g.p, 'g')}
+      ${MICRO.filter(m => !m[3]).map(([id, n, u]) => tot(n, t.m[id], RDA[id], u)).join('')}
+      <div class="rrow rg"><span>Vitamin</span></div>${sub('vit')}<div class="rrow rg"><span>Khoáng chất</span></div>${sub('min')}</div>
+      <p class="small mute" style="margin:10px 0 0">Dấu – là chưa có số liệu. Khuyến nghị theo bảng của app Wao.</p>` : ''}</div>`;
+}
+function reportView() {
+  return `<div class="seg" style="margin-bottom:4px"><button class="pill ${RV.tab === 'day' ? 'on' : ''}" data-act="rtab" data-v="day">Ngày</button><button class="pill ${RV.tab === 'week' ? 'on' : ''}" data-act="rtab" data-v="week">Tuần / Tháng</button></div>`
+    + (RV.tab === 'day' ? dayReport() : weekReport());
 }
 
 /* ---------- 9. Tài khoản, hồ sơ ---------- */
@@ -820,6 +854,10 @@ document.addEventListener('click', e => {
   else if (act === 'steps') numSheet('Bước chân', 'Số bước hôm nay', day(SEL).steps, '<div class="note">Xem số bước trong app Sức khỏe hoặc đồng hồ rồi nhập vào đây.</div>', v => { dayW(SEL).steps = Math.round(v); save('d-' + SEL); });
   else if (act === 'ex') exSheet();
   else if (act === 'weight') weightSheet();
+  else if (act === 'rtab') { RV.tab = a.dataset.v; render(); }
+  else if (act === 'rshift') { const n = addDays(RV.d, +a.dataset.v); if (n <= today()) { RV.d = n; render(); } }
+  else if (act === 'rnut') { RV.nut = a.dataset.v; render(); }
+  else if (act === 'ropen') { RV.open = !RV.open; render(); }
   else if (act === 'range') { RANGE = +a.dataset.v; render(); }
   else if (act === 'profile') profileForm(false);
   else if (act === 'library') librarySheet();

@@ -258,3 +258,10 @@ details.more input{background:var(--s2)}
 .gchips button.on{background:var(--gold);color:#17120d}
 .vf{color:var(--ok);font-size:12px}
 .srcnote{color:var(--ok);font-size:13px;margin-top:6px}
+
+/* Báo cáo ngày */
+.rnav{margin-top:10px}.rnav .icon:disabled{opacity:.3}
+.rkcal{font-size:34px;font-weight:800;margin-top:6px}.rkcal small{font-size:15px;font-weight:500;color:var(--mute)}
+.rbar{height:12px;border-radius:99px;background:var(--s2);margin-top:12px;overflow:hidden}.rbar i{display:block;height:100%;background:var(--gold);border-radius:99px}
+.rtab{margin-top:12px}.rrow{display:grid;grid-template-columns:1.5fr .8fr 1.1fr;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;align-items:baseline}
+.rrow span:nth-child(n+2){text-align:right}.rrow.sub{padding-left:14px;color:var(--mute)}.rrow.rh{color:var(--mute);font-size:12px}.rrow.rg{font-weight:700;border-bottom:0;padding-top:14px}
