@@ -217,7 +217,7 @@ function render() {
   $('#view').innerHTML = { home: homeView, log: logView, report: reportView, weight: weightView, account: accountView }[VIEW]();
   if (VIEW === 'home' || VIEW === 'report') drawWeight();
   if (VIEW === 'log') setupLog();
-  if (VIEW === 'weight') document.querySelectorAll('#view [data-wedit]').forEach(r => r.addEventListener('click', e => { if (!e.target.closest('[data-rmw]')) weightSheet(r.dataset.wedit); }));
+  if (VIEW === 'weight') document.querySelectorAll('#view [data-wedit]').forEach(r => r.addEventListener('click', e => { if (!e.target.closest('[data-rmw]')) weightViewer(r.dataset.wedit); }));
   if (VIEW === 'weight') document.querySelectorAll('#view [data-rmw]').forEach(b => b.addEventListener('click', () => { { const w = S.weights.list.find(x => x.date === b.dataset.rmw); if (w && w.img) delImg(w.img); } S.weights.list = S.weights.list.filter(x => x.date !== b.dataset.rmw); save('weights'); render(); }));
 }
 function weekStrip() {
@@ -689,6 +689,14 @@ function exSheet() {
   });
 }
 const PIC = '<svg viewBox="0 0 64 64" width="64" height="64" fill="currentColor" aria-hidden="true"><rect x="8" y="8" width="48" height="48" rx="12" opacity=".4"/><circle cx="24" cy="25" r="5"/><path d="M12 48l14-12 8 7 8-6 10 11z"/></svg>';
+function weightViewer(d) { // xem lại một lần cân như trang nhật ký hành trình (chỉ xem)
+  const all = S.weights.list, i = all.findIndex(x => x.date === d); if (i < 0) return;
+  const w = all[i], pv = all[i - 1], nx = all[i + 1];
+  const el = sheet(`<div class="hd"><h2>${f1(w.kg)} kg - ${fmtDMY(w.date)}</h2><button class="icon" data-act="close" aria-label="Đóng">${ICON.close}</button></div>
+    <div class="wv-img">${safeImg(w.img) ? `<img src="${esc(w.img)}" alt="Ảnh cân nặng ngày ${fmtDMY(w.date)}">` : `<div class="wv-none">${PIC}<span class="mute">Lần cân này chưa có ảnh</span></div>`}</div>
+    <div class="wv-nav"><button class="btn ghost" data-vd="${pv ? pv.date : ''}" ${pv ? '' : 'disabled'}>‹ Trước</button><button class="btn ghost" data-vd="${nx ? nx.date : ''}" ${nx ? '' : 'disabled'}>Sau ›</button></div>`, { full: true });
+  el.querySelectorAll('[data-vd]').forEach(b => b.addEventListener('click', () => b.dataset.vd && weightViewer(b.dataset.vd)));
+}
 function weightSheet(d0) { // d0: mở lại một ngày đã ghi để xem hoặc sửa
   const all = S.weights.list, tgt = S.profile.target;
   const at = d => all.find(x => x.date === d);
@@ -707,7 +715,9 @@ function weightSheet(d0) { // d0: mở lại một ngày đã ghi để xem ho�
   el.querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', () => { kg = num(wk.value) || kg; setKg(kg + (b.dataset.w === 'p' ? 0.1 : -0.1)); }));
   wd.addEventListener('change', () => { // chọn ngày đã có số cân thì nạp lại số và ảnh của ngày đó
     date = wd.value || today(); const e = at(date);
-    if (e) { setKg(e.kg); st.url = e.img || ''; st.blob = null; st.removed = false; el.querySelector('#ibox').innerHTML = safeImg(st.url) ? `<img src="${esc(st.url)}" alt="">` : PIC; el.querySelector('#irm').hidden = !st.url; }
+    if (e) setKg(e.kg);
+    st.url = e ? e.img || '' : ''; st.blob = null; st.removed = false; // ngày mới thì không mang ảnh của ngày khác sang
+    el.querySelector('#ibox').innerHTML = safeImg(st.url) ? `<img src="${esc(st.url)}" alt="">` : PIC; el.querySelector('#irm').hidden = !st.url;
   });
   el.querySelector('#ok').addEventListener('click', async () => {
     const v = num(wk.value), d = wd.value || today();
@@ -852,7 +862,8 @@ function weightView() {
     <div><b class="num">${left == null ? '–' : sg(left)}</b><span>${tgt ? 'Còn lại tới ' + f1(tgt) + ' kg' : 'Chưa đặt cân mục tiêu'}</span></div>
   </div>
   ${eta ? `<div class="note" style="margin-top:12px">Giữ tốc độ này, dự kiến đạt mục tiêu khoảng ${eta}.</div>` : ''}
-  <div class="card"><h2>Lịch sử</h2><div style="margin-top:8px">${[...all].reverse().slice(0, 30).map((w, i, a) => { const prev = a[i + 1]; const df = prev ? w.kg - prev.kg : null; return `<div class="item" data-wedit="${w.date}" role="button" tabindex="0">${safeImg(w.img) ? `<img class="wthumb" src="${esc(w.img)}" alt="Ảnh ngày ${fmtDMY(w.date)}">` : ''}<div class="grow num">${fmtDMY(w.date)}</div><b class="num">${f1(w.kg)} kg</b><span class="small num" style="width:64px;text-align:right;color:${col(df)}">${df == null ? '' : sg(df)}</span><button class="icon" data-rmw="${w.date}" aria-label="Xóa">${ICON.close}</button></div>`; }).join('')}</div></div>`;
+  ${all.some(w => safeImg(w.img)) ? `<div class="card"><h2>Hành trình</h2><div class="wgal">${[...all].reverse().filter(w => safeImg(w.img)).map(w => `<button class="wg" data-wedit="${w.date}" aria-label="Xem ảnh ngày ${fmtDMY(w.date)}"><img src="${esc(w.img)}" alt=""><span class="num">${f1(w.kg)} kg</span><small>${w.date.slice(8)}/${w.date.slice(5, 7)}</small></button>`).join('')}</div></div>` : ''}
+  <div class="card"><h2>Lịch sử</h2><div style="margin-top:8px">${[...all].reverse().slice(0, 30).map((w, i, a) => { const prev = a[i + 1]; const df = prev ? w.kg - prev.kg : null; return `<div class="item" data-wedit="${w.date}" role="button" tabindex="0">${safeImg(w.img) ? `<img class="wthumb" src="${esc(w.img)}" alt="Ảnh ngày ${fmtDMY(w.date)}">` : ''}<div class="grow num" style="white-space:nowrap">${fmtDMY(w.date)}</div><b class="num" style="flex:none">${f1(w.kg)} kg</b><span class="small num" style="width:64px;text-align:right;color:${col(df)}">${df == null ? '' : sg(df)}</span><button class="icon" data-rmw="${w.date}" aria-label="Xóa">${ICON.close}</button></div>`; }).join('')}</div></div>`;
 }
 
 /* ---------- 9. Tài khoản, hồ sơ ---------- */
