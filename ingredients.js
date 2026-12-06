@@ -104,7 +104,6 @@ Dưa hấu|g|30|0.6|7.6|0.2|0.4|6.2|0|0|Lát|280|U
 Đu đủ|g|43|0.5|10.8|0.3|1.7|7.8|0|0|||U
 Nho|g|69|0.7|18.1|0.2|0.9|15.5|0|0|Chùm nhỏ|90|U
 Dâu tây|g|32|0.7|7.7|0.3|2|4.9|0|0|Quả|12|U
-Ổi|g|68|2.6|14.3|1|5.4|8.9|0|0|Quả vừa|120|U
 Bơ|g|160|2|8.5|14.7|6.7|0.7|0|0|Quả vừa|150|U
 Thơm (dứa)|g|50|0.5|13.1|0.1|1.4|9.9|0|0|||U
 Kiwi|g|61|1.1|14.7|0.5|3|9|0|0|Quả|75|U
@@ -166,6 +165,9 @@ const CAT_W = [
 ,
   { name: 'Củ khoai lang, ruột vàng, luộc', unit: 'g', kcal: 122, p: 0.8, c: 29.2, f: 0.2, sv: null, cat: 'carb',
     m: { fib: 1.3, sug: 5.6, salt: 0.1, vA: 12.7, vB1: 0, vB2: 0, vB5: 0.8, vB6: 0.2, vC: 22.5, vE: 0.2, vK: 1.8, vPP: 0.6, bca: 147, ca: 33.3, cu: 0.2548, fol: 10.8, fe: 1, mgm: 197, mn: 0.4, p: 48, kal: 205.8, se: 7, zn: 0.2 } }
+,
+  { name: 'Quả ổi ruột trắng (nguyên trái)', unit: 'g', kcal: 68, p: 2.6, c: 14.3, f: 1, sv: null, cat: 'fruit', src: 'U',
+    m: { fib: 5.4, sug: 8.9, vA: 31, vB1: 0.1, vB2: 0, vB5: 0.4, vB6: 0.1, vB9: 49, vC: 228, vE: 0.7, vK: 2.6, vPP: 1.1, bca: 374, ca: 18, cu: 0.02, fol: 49, fe: 0.3, lyc: 5204, mgm: 22, mn: 0.2, p: 40, kal: 417, se: 0.6, zn: 2.4 } }
 ];
 for (const w of CAT_W) CAT.unshift({ id: slugId(w.name), type: 'food', src: 'W', ...w });
 const CATMAP = Object.fromEntries(CAT.map(x => [x.id, x]));
