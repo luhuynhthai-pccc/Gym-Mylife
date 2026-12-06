@@ -191,6 +191,9 @@ const CAT_W = [
 ,
   { name: 'Cà phê sữa đá', unit: 'g', kcal: 25.6, p: 0.64, c: 4.26, f: 0.68, sv: { n: 'Ly', g: 500 }, cat: 'drink',
     m: { sug: 4.26, vA: 4.72, vB1: 0, vB2: 0.04, vB5: 0.04, vB9: 0.2, vK: 0, vPP: 0.04, bca: 3.8, ca: 23.52, cu: 0.0002, fol: 0.2, fe: 0.04, mgm: 2.28, p: 16.94, kal: 4.9 } }
+,
+  { name: 'Trứng gà công nghiệp, ốp la', unit: 'g', kcal: 178, p: 12.8, c: 1.4, f: 13.4, sv: { n: 'Quả', g: 50 }, cat: 'meat',
+    m: { sug: 0.4, chol: 445.6, salt: 0.4, vA: 209.2, vB1: 0, vB2: 0.4, vD: 2.6, vPP: 0, ca: 33.2, fe: 1.8, p: 165.6, kal: 215.6, zn: 1.4 } }
 ];
 for (const w of CAT_W) CAT.unshift({ id: slugId(w.name), type: 'food', src: 'W', ...w });
 const CATMAP = Object.fromEntries(CAT.map(x => [x.id, x]));
