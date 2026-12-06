@@ -725,12 +725,12 @@ function weekReport() {
   const lab = d => d.slice(8) + '/' + d.slice(5, 7);
   return `
   <div class="between rnav"><button class="icon" data-act="wshift" data-v="-1" aria-label="Tuần trước">‹</button><b>${lab(mon)} – ${lab(sun)}</b><button class="icon" data-act="wshift" data-v="1" aria-label="Tuần sau" ${RV.wk >= 0 ? 'disabled' : ''}>›</button></div>
-  <div class="seg" style="margin-top:12px">${[['in', 'Lượng tiêu thụ'], ['def', 'Thâm hụt']].map(([k, nm]) => `<button class="pill ${RV.wm === k ? 'on' : ''}" data-act="wmode" data-v="${k}">${nm}</button>`).join('')}</div>
+  <div class="seg" style="margin-top:12px">${[['in', 'Calo đã ăn'], ['def', 'Thâm hụt']].map(([k, nm]) => `<button class="pill ${RV.wm === k ? 'on' : ''}" data-act="wmode" data-v="${k}">${nm}</button>`).join('')}</div>
   <div class="card"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ calo theo ngày" style="width:100%">${ticks}
     <line x1="${L}" x2="${W}" y1="${y(goal)}" y2="${y(goal)}" stroke="#c8693f" stroke-width="1.5" stroke-dasharray="5 4"/>${bars}</svg>
-    <div class="between small mute" style="margin-top:8px"><span><i class="lg dash"></i>${dm ? 'Thâm hụt mục tiêu' : 'Mục tiêu ngày'} ${f0(goal)}</span><span><i class="lg"></i>Dữ liệu ghi nhận</span></div></div>
-  <div class="two"><div class="card"><span class="small mute">${dm ? 'Thâm hụt mục tiêu tuần' : 'Mục tiêu tuần'}</span><div class="num" style="font-size:22px;font-weight:700;margin-top:4px">${f0(goal * 7)} <small class="mute">kcal</small></div></div>
-    <div class="card"><span class="small mute">${dm ? 'Thâm hụt thực tế' : 'Đã nạp trong tuần'}</span><div class="num" style="font-size:22px;font-weight:700;margin-top:4px">${f0(dm ? sumDef : sumIn)} <small class="mute">kcal</small></div></div></div>
+    <div class="between small mute" style="margin-top:8px"><span><i class="lg dash"></i>${dm ? 'Thâm hụt mục tiêu' : 'Mức mục tiêu'} ${f0(goal)}</span><span><i class="lg"></i>Ngày đã ghi</span></div></div>
+  <div class="two"><div class="card"><span class="small mute">${dm ? 'Thâm hụt mục tiêu tuần' : 'Mục tiêu cả tuần'}</span><div class="num" style="font-size:22px;font-weight:700;margin-top:4px">${f0(goal * 7)} <small class="mute">kcal</small></div></div>
+    <div class="card"><span class="small mute">${dm ? 'Thâm hụt thực tế' : 'Đã ăn trong tuần'}</span><div class="num" style="font-size:22px;font-weight:700;margin-top:4px">${f0(dm ? sumDef : sumIn)} <small class="mute">kcal</small></div></div></div>
   ${dm && logged.length ? `<div class="small mute" style="margin:10px 2px 0">Tương đương ${sumDef >= 0 ? 'giảm' : 'tăng'} khoảng ${f1(Math.abs(sumDef) / 7700)} kg mỡ (1 kg ≈ 7.700 kcal), tính trên ${logged.length} ngày có ghi.</div>` : ''}
   ${tip ? `<div class="note" style="margin-top:12px">${esc(tip)}</div>` : ''}
   <div class="card">
@@ -770,12 +770,12 @@ function dayReport() {
   const top = Object.values(by).filter(x => x.v > 0).sort((x, y) => y.v - x.v).slice(0, 8);
   return `
   <div class="between rnav"><button class="icon" data-act="rshift" data-v="-1" aria-label="Ngày trước">‹</button><b>${dateLabel(d)}</b><button class="icon" data-act="rshift" data-v="1" aria-label="Ngày sau" ${isToday ? 'disabled' : ''}>›</button></div>
-  <div class="card"><div class="between"><span class="mute">Calo nạp vào</span><span class="small mute">${es.length} món</span></div>
+  <div class="card"><div class="between"><span class="mute">Calo đã ăn</span><span class="small mute">${es.length} món</span></div>
     <div class="rkcal num">${f0(t.kcal)}<small> / ${f0(g.kcal)} kcal</small></div>
     <div class="rbar"><i style="width:${pct}%"></i></div></div>
-  <div class="card"><h2>Tổng quan dinh dưỡng & đa lượng</h2><div style="margin-top:14px">${macroBars(t, g)}</div></div>
+  <div class="card"><h2>Đạm, bột, béo hôm nay</h2><div style="margin-top:14px">${macroBars(t, g)}</div></div>
   ${es.length ? `<div class="card"><div class="between"><h2>Đề xuất cuối ngày</h2></div><div class="sug">${suggestions(t, g).map(([k, tx]) => k === '•' ? `<div class="sg2">${esc(tx)}</div>` : `<div class="sg"><b>${k}</b><span>${esc(tx)}</span></div>`).join('')}</div></div>` : ''}
-  <div class="card"><div class="between"><h2>Thực phẩm đóng góp nhiều nhất</h2></div>
+  <div class="card"><div class="between"><h2>Món đóng góp nhiều nhất</h2></div>
     <div class="seg" style="margin:12px 0">${Object.entries(NUT).map(([k, [n]]) => `<button class="pill ${RV.nut === k ? 'on' : ''}" data-act="rnut" data-v="${k}">${n}</button>`).join('')}</div>
     ${top.length ? top.map(x => `<div class="ent">${thumb({ name: x.name, img: food(x.foodId)?.img })}<div class="grow"><div class="nm">${esc(x.name)}</div></div><b class="num">${f1(x.v)} g</b></div>`).join('') : '<p class="mute small">Chưa có món nào trong ngày này.</p>'}</div>
   <div class="card"><button class="pill" style="width:100%" data-act="ropen">${RV.open ? 'Ẩn' : 'So sánh các chỉ số khác'} ${RV.open ? '▴' : '▾'}</button>
@@ -801,7 +801,7 @@ function accountView() {
     <div class="body3"><div><b class="num">${p.age}</b><span>tuổi</span></div><div><b class="num">${f0(p.h)}</b><span>cm</span></div><div><b class="num">${f1(curW())}</b><span>kg</span></div></div>
   </div>
   <div class="card">
-    <div class="between"><h2>Hồ sơ thể chất</h2><button class="pill" data-act="profile">Chỉnh sửa</button></div>
+    <div class="between"><h2>Hồ sơ của anh</h2><button class="pill" data-act="profile">Chỉnh sửa</button></div>
     <div class="rows">
       <div><span class="mute">Mục tiêu</span><b>${p.gt ? GT[p.gt][0] : GOALS[p.goal]}${p.target ? ` · ${f1(curW())} → ${f1(p.target)} kg` : ''}</b></div>
       ${p.gt && p.gt !== 'keep' ? `<div><span class="mute">Mục tiêu hằng tuần</span><b>${p.gt === 'gain' ? 'Tăng' : 'Giảm'} ${f1(p.wk)} kg/tuần</b></div>` : ''}
@@ -815,7 +815,7 @@ function accountView() {
       <div><b class="num">${f0(g.f)} g</b><span>Chất béo</span></div>
       <div><b class="num">${f0(c.tdee)}</b><span>TDEE (BMR ${f0(c.bmr)})</span></div>
     </div>
-    <button class="btn ghost wide" data-act="goalnew" style="margin-top:14px">⟳ Thiết lập mục tiêu mới</button>
+    <button class="btn ghost wide" data-act="goalnew" style="margin-top:14px">⟳ Đặt mục tiêu mới</button>
   </div>
   <div class="card list">
     <button data-act="library"><span>Thư viện thực phẩm <span class="mute small">(${S.foods.items.length})</span></span>${ICON.next.replace('<svg', '<svg width="18" height="18"')}</button>
@@ -825,22 +825,22 @@ function accountView() {
   <p class="small mute" style="text-align:center;margin:18px 0">Mục tiêu calo tính theo công thức Mifflin-St Jeor, chỉ để tham khảo.</p>`;
 }
 /* ---------- Thiết lập mục tiêu (theo luồng Wao) ---------- */
-const GT = { lose: ['Giảm cân', 'Tập trung vào giảm mỡ', 'cut'], gain: ['Tăng cân', 'Xây dựng cơ bắp, khỏe mạnh từ bên trong', 'bulk'], keep: ['Duy trì cân nặng', 'Vừa đốt mỡ, vừa tăng cơ để có body săn chắc.', 'recomp'] };
+const GT = { lose: ['Giảm cân', 'Ưu tiên giảm mỡ', 'cut'], gain: ['Tăng cân', 'Ăn dư một chút để lên cơ', 'bulk'], keep: ['Duy trì cân nặng', 'Giữ cân, đổi mỡ lấy cơ', 'recomp'] };
 const ACT_LV = [
-  [1.2, 'Không tập luyện, ít vận động', 'Ngồi nhiều, đi bộ dưới 2.500 bước/ngày.'],
-  [1.375, 'Vận động nhẹ nhàng', 'Đi bộ 2.500–6.499 bước/ngày hoặc tập 1–2 buổi/tuần.'],
-  [1.55, 'Chăm chỉ luyện tập', 'Đi bộ 6.500–9.999 bước/ngày; công việc di chuyển thường xuyên ≥ 5 giờ/ngày; tập đều 3–5 buổi/tuần, ≥ 45 phút/buổi.'],
-  [1.725, 'Rất năng động', 'Đi bộ ≥ 10.000 bước/ngày hoặc tập 6–7 buổi/tuần, hoặc công việc tay chân nặng.'],
-  [1.9, 'Cực kỳ năng động', 'Tập 2 buổi/ngày, vận động viên hoặc lao động rất nặng.']
+  [1.2, 'Ít vận động', 'Ngồi nhiều, đi bộ dưới 2.500 bước mỗi ngày.'],
+  [1.375, 'Vận động nhẹ', 'Đi bộ khoảng 2.500–6.500 bước mỗi ngày, hoặc tập 1–2 buổi mỗi tuần.'],
+  [1.55, 'Tập đều đặn', 'Tập 3–5 buổi mỗi tuần, mỗi buổi từ 45 phút; hoặc đi bộ 6.500–10.000 bước, hoặc đi lại nhiều trong công việc.'],
+  [1.725, 'Rất năng động', 'Tập 6–7 buổi mỗi tuần, hoặc đi bộ trên 10.000 bước, hoặc làm việc tay chân nặng.'],
+  [1.9, 'Cường độ rất cao', 'Tập hai buổi mỗi ngày, vận động viên hoặc lao động rất nặng.']
 ];
 const bmiOf = (w, h) => w / ((h / 100) ** 2);
 function bmiInfo(w, h) { // ngưỡng Châu Á – Thái Bình Dương (WHO)
   const b = bmiOf(w, h);
-  if (b < 18.5) return { b, t: 'Thiếu cân', c: '#e3b448', d: 'Cân nặng thấp hơn mức khuyến nghị. Hãy ăn đủ chất và tăng cơ dần.' };
-  if (b < 23) return { b, t: 'Bình thường', c: '#9db86a', d: 'Bạn đang ở mức cân nặng hợp lý. Hãy duy trì thói quen lành mạnh để bảo vệ sức khỏe lâu dài.' };
-  if (b < 25) return { b, t: 'Thừa cân', c: '#e3b448', d: 'Cân nặng hơi cao so với chiều cao. Nên điều chỉnh ăn uống và tăng vận động.' };
-  if (b < 30) return { b, t: 'Béo phì độ I', c: '#e0694b', d: 'Cân nặng vượt ngưỡng an toàn, tăng nguy cơ tim mạch và chuyển hóa. Ưu tiên giảm cân một cách khoa học.' };
-  return { b, t: 'Béo phì độ II', c: '#e0694b', d: 'Cân nặng cao, nguy cơ sức khỏe đáng kể. Nên giảm cân từ từ và hỏi ý kiến bác sĩ.' };
+  if (b < 18.5) return { b, t: 'Thiếu cân', c: '#e3b448', d: 'Cân nặng đang thấp. Nên ăn đủ chất và tăng cơ dần.' };
+  if (b < 23) return { b, t: 'Bình thường', c: '#9db86a', d: 'Cân nặng ở mức phù hợp với chiều cao.' };
+  if (b < 25) return { b, t: 'Thừa cân', c: '#e3b448', d: 'Cân nặng hơi cao so với chiều cao.' };
+  if (b < 30) return { b, t: 'Béo phì độ I', c: '#e0694b', d: 'Cân nặng cao hơn ngưỡng khuyến nghị, nên giảm từ từ.' };
+  return { b, t: 'Béo phì độ II', c: '#e0694b', d: 'Cân nặng cao nhiều, nên giảm từ từ và hỏi ý kiến bác sĩ.' };
 }
 const fmtDMY = s => s.slice(8) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4);
 const wkRange = (gt, w) => gt === 'gain' ? [0.1, 0.5] : [0.1, Math.min(1, Math.round(w * 0.01 / 0.05) * 0.05)];
@@ -872,34 +872,34 @@ function goalWizard() {
     <svg viewBox="0 0 340 120" class="wz-chart" role="img" aria-label="Biểu đồ hành trình cân nặng"><defs><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9a441" stop-opacity=".5"/><stop offset="1" stop-color="#d9a441" stop-opacity="0"/></linearGradient></defs>
       <path d="${path} L 330 112 L 10 112 Z" fill="url(#wg)"/><path d="${path}" fill="none" stroke="#f0c46a" stroke-width="3"/><circle cx="${gx}" cy="${gy}" r="6" fill="#17120d" stroke="#f0c46a" stroke-width="3"/>
       <text x="10" y="128" font-size="10" fill="#a8957f">BÂY GIỜ</text><text x="${Math.min(gx + 6, 250)}" y="${gy - 12}" font-size="11" fill="#f0c46a" font-weight="700">${W.gt === 'keep' ? 'Duy trì' : 'Mục tiêu'}</text></svg>
-    <h2 style="text-align:center;margin:22px 0 4px">${esc(USER.name.split(' ').slice(-2).join(' '))}, kế hoạch sức khỏe của bạn đã sẵn sàng!</h2>
-    <h3 style="margin-top:20px">Lượng calo mục tiêu bạn cần nạp</h3>
-    <p class="small mute" style="margin:4px 0 10px">${W.gt === 'lose' ? 'Để giảm cân' : W.gt === 'gain' ? 'Để tăng cân' : 'Để duy trì cân nặng'}, ước tính lượng calo cần thiết cho hoạt động mỗi ngày của bạn là</p>
+    <h2 style="text-align:center;margin:22px 0 4px">${esc(USER.name.split(' ').slice(-2).join(' '))}, kế hoạch của anh đã xong!</h2>
+    <h3 style="margin-top:20px">Calo nên ăn mỗi ngày</h3>
+    <p class="small mute" style="margin:4px 0 10px">${W.gt === 'lose' ? 'Muốn giảm cân' : W.gt === 'gain' ? 'Muốn tăng cân' : 'Muốn giữ cân'}, lượng calo phù hợp với anh là</p>
     <div class="wz-big"><div><b class="num">${f0(c.kcal)}</b><span>kcal/ngày</span></div><div><b class="num">${f0(c.kcal * 7)}</b><span>kcal/tuần</span></div></div>
-    <div class="wz-card" style="margin-top:14px;text-align:center"><span class="small mute">TDEE bạn cần nạp trong ngày</span><b class="num" style="display:block;font-size:24px">${f0(c.tdee)} kcal</b></div>
-    ${W.gt === 'keep' ? '' : `<div class="wz-op">${c.def >= 0 ? '−' : '+'}</div><div class="wz-card" style="text-align:center"><span class="small mute">${c.def >= 0 ? 'Calo thâm hụt từ ăn uống' : 'Calo dư từ ăn uống'}</span><b class="num" style="display:block;font-size:24px">${f0(Math.abs(c.def))} kcal</b></div>
-    <p class="mute small" style="margin:16px 0 6px">Dựa trên thông tin trên, bạn sẽ đạt mục tiêu</p><div class="wz-card" style="text-align:center"><b style="font-size:18px">${f1(W.tw)} kg vào ${fmtDMY(end)}</b></div>`}
-    <h3 style="margin-top:22px">Tỷ lệ dinh dưỡng khuyến nghị</h3>
+    <div class="wz-card" style="margin-top:14px;text-align:center"><span class="small mute">Năng lượng tiêu hao mỗi ngày (TDEE)</span><b class="num" style="display:block;font-size:24px">${f0(c.tdee)} kcal</b></div>
+    ${W.gt === 'keep' ? '' : `<div class="wz-op">${c.def >= 0 ? '−' : '+'}</div><div class="wz-card" style="text-align:center"><span class="small mute">${c.def >= 0 ? 'Giảm bớt từ bữa ăn' : 'Ăn dư thêm'}</span><b class="num" style="display:block;font-size:24px">${f0(Math.abs(c.def))} kcal</b></div>
+    <p class="mute small" style="margin:16px 0 6px">Nếu giữ đúng kế hoạch, anh sẽ đạt</p><div class="wz-card" style="text-align:center"><b style="font-size:18px">${f1(W.tw)} kg vào ${fmtDMY(end)}</b></div>`}
+    <h3 style="margin-top:22px">Chia đạm, bột, béo</h3>
     <p class="small mute" style="margin:4px 0 10px">Đạm ${W.gt === 'lose' ? '2,0' : '1,8'} g/kg để giữ và xây cơ, béo tối thiểu 25% calo (và ≥ 0,6 g/kg), phần còn lại là đường bột.</p>
     <div class="wz-card wz-mac"><svg viewBox="0 0 120 120" aria-hidden="true">${seg(pp / 100, 0, '#e0694b')}${seg(cc / 100, pp / 100, '#e3b448')}${seg(ff / 100, (pp + cc) / 100, '#7fb0c8')}<text x="60" y="66" text-anchor="middle" font-size="20" font-weight="700" fill="#f4eadc">${f0(c.kcal)}</text></svg>
       <div><div class="between"><span><i class="dot" style="background:#e0694b"></i>Chất đạm</span><b class="num">${pp}% (${c.p} g)</b></div><div class="between"><span><i class="dot" style="background:#e3b448"></i>Đường bột</span><b class="num">${cc}% (${c.c} g)</b></div><div class="between"><span><i class="dot" style="background:#7fb0c8"></i>Chất béo</span><b class="num">${ff}% (${c.f} g)</b></div></div></div>
     ${c.kcal * 1 === Math.round(c.bmr / 10) * 10 && c.def < (W.wk * 7700 / 7) - 5 && W.gt === 'lose' ? '<div class="note" style="margin-top:12px">Mức giảm này làm calo chạm ngưỡng BMR nên app giữ calo không thấp hơn BMR. Tốc độ thực tế sẽ chậm hơn một chút.</div>' : ''}
-    ${foot('Bắt đầu hành trình')}`;
+    ${foot('Lưu kế hoạch')}`;
   }
   function draw() {
     let h = '';
     if (W.step === 0) h = `<div class="wz-top"><span></span><button class="icon" data-act="close" aria-label="Đóng">${ICON.close}</button></div>
-      <div class="wz-hero">🎯</div><h2 style="text-align:center;margin:24px 0 8px">Bắt đầu mục tiêu mới</h2><p class="mute" style="text-align:center;margin:0 0 26px">Làm mới hành trình dựa trên cân nặng hiện tại và mục tiêu của bạn.</p>
-      <h3>Khi bạn thiết lập lại mục tiêu, app sẽ:</h3>
-      <div class="wz-li"><b>1</b><span>Tính lại TDEE, BMR và lượng calo mục tiêu.</span></div><div class="wz-li"><b>2</b><span>Cập nhật lại hành trình để phản ánh đúng tiến độ theo mục tiêu mới.</span></div>
-      <div class="wz-foot two"><button class="btn ghost" data-act="close">Từ chối</button><button class="btn" data-w="next">Thiết lập mới</button></div>`;
-    else if (W.step === 1) h = `${top()}<div class="wz-q">Mục tiêu cân nặng của bạn</div><div class="wz-opts">${Object.entries(GT).map(([k, [n, d]]) => `<button class="wz-opt ${W.gt === k ? 'on' : ''}" data-gt="${k}"><b>${n}</b><span>${d}</span></button>`).join('')}</div>${foot()}`;
-    else if (W.step === 2) h = `${top()}<div class="wz-q">Cân nặng hiện tại của bạn</div>${ruler(W.w, bmiCard(W.w))}${foot('Tiếp tục', !(W.w >= 30 && W.w <= 200))}`;
-    else if (W.step === 3) { const ok = W.gt === 'lose' ? W.tw < W.w : W.tw > W.w; h = `${top()}<div class="wz-q">Cân nặng mong muốn</div><div class="wz-from">Hiện tại ${f1(W.w)} kg</div>${ruler(W.tw, bmiCard(W.tw))}<p class="small" id="whint" style="color:var(--pro);text-align:center;margin:8px 0 0" ${ok ? 'hidden' : ''}>${W.gt === 'lose' ? 'Cân mong muốn phải thấp hơn cân hiện tại.' : 'Cân mong muốn phải cao hơn cân hiện tại.'}</p>${foot('Tiếp tục', !ok)}`; }
-    else if (W.step === 4) h = `${top()}<div class="wz-q">Cường độ tập luyện trong tuần của bạn là...</div><div class="wz-opts">${ACT_LV.map(([v, n, d]) => `<button class="wz-opt ${W.act === v ? 'on' : ''}" data-av="${v}"><b>${n}</b>${W.act === v ? `<span>${d}</span>` : ''}</button>`).join('')}<p class="small mute" style="margin:6px 2px 0">Không cần khớp hết tiêu chí, chỉ cần giống một đặc điểm là chọn được mức phù hợp.</p></div>${foot()}`;
+      <div class="wz-hero">🎯</div><h2 style="text-align:center;margin:24px 0 8px">Đặt mục tiêu mới</h2><p class="mute" style="text-align:center;margin:0 0 26px">Tính lại kế hoạch ăn uống từ cân nặng hiện tại của anh.</p>
+      <h3>Khi đặt lại mục tiêu, app sẽ:</h3>
+      <div class="wz-li"><b>1</b><span>Tính lại BMR, TDEE và calo mỗi ngày.</span></div><div class="wz-li"><b>2</b><span>Tính lại ngày dự kiến đạt mục tiêu.</span></div>
+      <div class="wz-foot two"><button class="btn ghost" data-act="close">Để sau</button><button class="btn" data-w="next">Bắt đầu</button></div>`;
+    else if (W.step === 1) h = `${top()}<div class="wz-q">Anh muốn làm gì với cân nặng?</div><div class="wz-opts">${Object.entries(GT).map(([k, [n, d]]) => `<button class="wz-opt ${W.gt === k ? 'on' : ''}" data-gt="${k}"><b>${n}</b><span>${d}</span></button>`).join('')}</div>${foot()}`;
+    else if (W.step === 2) h = `${top()}<div class="wz-q">Cân nặng hôm nay</div>${ruler(W.w, bmiCard(W.w))}${foot('Tiếp tục', !(W.w >= 30 && W.w <= 200))}`;
+    else if (W.step === 3) { const ok = W.gt === 'lose' ? W.tw < W.w : W.tw > W.w; h = `${top()}<div class="wz-q">Cân nặng anh muốn đạt</div><div class="wz-from">Hiện tại ${f1(W.w)} kg</div>${ruler(W.tw, bmiCard(W.tw))}<p class="small" id="whint" style="color:var(--pro);text-align:center;margin:8px 0 0" ${ok ? 'hidden' : ''}>${W.gt === 'lose' ? 'Cân mong muốn phải thấp hơn cân hiện tại.' : 'Cân mong muốn phải cao hơn cân hiện tại.'}</p>${foot('Tiếp tục', !ok)}`; }
+    else if (W.step === 4) h = `${top()}<div class="wz-q">Một tuần của anh vận động ở mức nào?</div><div class="wz-opts">${ACT_LV.map(([v, n, d]) => `<button class="wz-opt ${W.act === v ? 'on' : ''}" data-av="${v}"><b>${n}</b>${W.act === v ? `<span>${d}</span>` : ''}</button>`).join('')}<p class="small mute" style="margin:6px 2px 0">Chỉ cần khớp một mô tả là chọn được.</p></div>${foot()}`;
     else if (W.step === 5) { const [lo, hi] = wkRange(W.gt, W.w); W.wk = Math.min(hi, Math.max(lo, W.wk)); const c = calc(pc()), [lb, lc] = wkLabel(W.gt, W.wk, W.w);
-      h = `${top()}<div class="wz-q">Mục tiêu hàng tuần của bạn</div><div class="wz-from">Số kg ${W.gt === 'lose' ? 'giảm' : 'tăng'}</div><div class="wz-num one"><div><b id="wkv" class="num">${f1(Math.round(W.wk * 100) / 100).replace(/^(\d+),(\d)$/, '$1,$2')}</b><span>kg</span></div></div><div class="wz-lab" id="wkl" style="color:${lc}">${lb}</div>
-      <p class="wz-kc" id="wkc">Mục tiêu calo hằng ngày ước tính ${f0(c.kcal)} kcal</p><input type="range" id="wkr" min="${lo}" max="${hi}" step="0.05" value="${W.wk}" aria-label="Số kg mỗi tuần"><div class="between small mute"><span>Chậm</span><span>Nhanh</span></div>${foot()}`; }
+      h = `${top()}<div class="wz-q">Tốc độ mỗi tuần</div><div class="wz-from">Số kg ${W.gt === 'lose' ? 'giảm' : 'tăng'}</div><div class="wz-num one"><div><b id="wkv" class="num">${f1(Math.round(W.wk * 100) / 100).replace(/^(\d+),(\d)$/, '$1,$2')}</b><span>kg</span></div></div><div class="wz-lab" id="wkl" style="color:${lc}">${lb}</div>
+      <p class="wz-kc" id="wkc">Calo mỗi ngày khoảng ${f0(c.kcal)} kcal</p><input type="range" id="wkr" min="${lo}" max="${hi}" step="0.05" value="${W.wk}" aria-label="Số kg mỗi tuần"><div class="between small mute"><span>Chậm</span><span>Nhanh</span></div>${foot()}`; }
     else h = result();
     el.innerHTML = h; bind();
   }
@@ -915,7 +915,7 @@ function goalWizard() {
     const wr = el.querySelector('#wr'), wv = el.querySelector('#wv');
     if (wr) { wr.addEventListener('input', () => setW(+wr.value, true)); wv.addEventListener('input', () => { const v = num(wv.value); if (v >= 30 && v <= 200) setW(v, false); else if (W.step === 2) el.querySelector('[data-w=next]').disabled = true; }); }
     const kr = el.querySelector('#wkr');
-    if (kr) kr.addEventListener('input', () => { W.wk = Math.round(+kr.value * 100) / 100; const c = calc(pc()), [lb, lc] = wkLabel(W.gt, W.wk, W.w); el.querySelector('#wkv').textContent = iv(W.wk * 1).replace(/^(\d+)$/, '$1'); el.querySelector('#wkl').textContent = lb; el.querySelector('#wkl').style.color = lc; el.querySelector('#wkc').textContent = 'Mục tiêu calo hằng ngày ước tính ' + f0(c.kcal) + ' kcal'; });
+    if (kr) kr.addEventListener('input', () => { W.wk = Math.round(+kr.value * 100) / 100; const c = calc(pc()), [lb, lc] = wkLabel(W.gt, W.wk, W.w); el.querySelector('#wkv').textContent = iv(W.wk * 1).replace(/^(\d+)$/, '$1'); el.querySelector('#wkl').textContent = lb; el.querySelector('#wkl').style.color = lc; el.querySelector('#wkc').textContent = 'Calo mỗi ngày khoảng ' + f0(c.kcal) + ' kcal'; });
   }
   const cur = () => W.step === 2 ? W.w : W.tw;
   function setW(v, upd) {
