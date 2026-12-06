@@ -146,11 +146,19 @@ const ACTS = [[1.2, 'Ít vận động'], [1.375, 'Tập 1–3 buổi/tuần'], 
 function calc(p) {
   const bmr = 10 * p.w + 6.25 * p.h - 5 * p.age + (p.sex === 'nu' ? -161 : 5);
   const tdee = bmr * p.act;
-  let def = -tdee * { cut: -0.2, recomp: -0.1, keep: 0, bulk: 0.1 }[p.goal]; // dương = thâm hụt
-  if (p.goal === 'cut') def = Math.min(Math.max(def, 5.5 * p.w), 11 * p.w);
-  let kcal = Math.round((tdee - def) / 10) * 10;
-  kcal = Math.max(kcal, Math.round(bmr / 10) * 10);
-  const pg = Math.round(p.w * { cut: 2.2, recomp: 2.0, keep: 1.6, bulk: 1.8 }[p.goal]);
+  let def, pk;
+  if (p.gt) { // mục tiêu thiết lập bằng wizard: thâm hụt/dư = kg mỗi tuần x 7.700 / 7
+    const wk = p.gt === 'keep' ? 0 : Math.abs(p.wk || 0) * (p.gt === 'gain' ? -1 : 1);
+    def = wk * 7700 / 7;
+    pk = { lose: 2.0, keep: 1.8, gain: 1.8 }[p.gt];
+  } else {
+    def = -tdee * { cut: -0.2, recomp: -0.1, keep: 0, bulk: 0.1 }[p.goal]; // dương = thâm hụt
+    if (p.goal === 'cut') def = Math.min(Math.max(def, 5.5 * p.w), 11 * p.w);
+    pk = { cut: 2.2, recomp: 2.0, keep: 1.6, bulk: 1.8 }[p.goal];
+  }
+  let kcal = p.gt ? Math.round(tdee - def) : Math.round((tdee - def) / 10) * 10; // wizard: giữ số lẻ như Wao (2.068)
+  kcal = Math.max(kcal, p.gt ? Math.round(bmr) : Math.round(bmr / 10) * 10);
+  const pg = Math.round(p.w * pk);
   const fg = Math.max(Math.round(kcal * 0.25 / 9), Math.round(p.w * 0.6));
   const cg = Math.max(0, Math.round((kcal - pg * 4 - fg * 9) / 4));
   const d = Math.round(tdee) - kcal;
@@ -816,15 +824,21 @@ function accountView() {
     <div class="body3"><div><b class="num">${p.age}</b><span>tuổi</span></div><div><b class="num">${f0(p.h)}</b><span>cm</span></div><div><b class="num">${f1(curW())}</b><span>kg</span></div></div>
   </div>
   <div class="card">
-    <div class="between"><h2>Mục tiêu</h2><button class="pill" data-act="profile">Chỉnh sửa</button></div>
-    <div style="margin-top:8px"><b>${GOALS[p.goal]}</b>${p.target ? ` <span class="mute">· về ${f1(p.target)} kg</span>` : ''}</div>
+    <div class="between"><h2>Hồ sơ thể chất</h2><button class="pill" data-act="profile">Chỉnh sửa</button></div>
+    <div class="rows">
+      <div><span class="mute">Mục tiêu</span><b>${p.gt ? GT[p.gt][0] : GOALS[p.goal]}${p.target ? ` · ${f1(curW())} → ${f1(p.target)} kg` : ''}</b></div>
+      ${p.gt && p.gt !== 'keep' ? `<div><span class="mute">Mục tiêu hằng tuần</span><b>${p.gt === 'gain' ? 'Tăng' : 'Giảm'} ${f1(p.wk)} kg/tuần</b></div>` : ''}
+      <div><span class="mute">Cường độ vận động</span><b>${esc(ACT_LV.find(a => a[0] === p.act)?.[1] || '')}</b></div>
+      <div><span class="mute">Calo mục tiêu${p.custom ? ' (tự đặt)' : ''}</span><b class="num">${f0(g.kcal)} kcal</b></div>
+      ${p.gt && p.gt !== 'keep' && p.target && p.wk ? `<div><span class="mute">Dự kiến hoàn thành</span><b>${fmtDMY(addDays(p.goalDate || today(), Math.ceil(Math.abs(p.target - p.w) / p.wk * 7)))}</b></div>` : ''}
+    </div>
     <div class="kv">
-      <div><b class="num">${f0(g.kcal)}</b><span>kcal / ngày${p.custom ? ' (tự đặt)' : ''}</span></div>
       <div><b class="num">${f0(g.p)} g</b><span>Đạm</span></div>
       <div><b class="num">${f0(g.c)} g</b><span>Đường bột</span></div>
       <div><b class="num">${f0(g.f)} g</b><span>Chất béo</span></div>
+      <div><b class="num">${f0(c.tdee)}</b><span>TDEE (BMR ${f0(c.bmr)})</span></div>
     </div>
-    <div class="small mute" style="margin-top:12px">Chuyển hóa cơ bản (BMR) ${f0(c.bmr)} kcal · tiêu hao cả ngày (TDEE) ${f0(c.tdee)} kcal · ${esc(ACTS.find(a => a[0] === p.act)?.[1] || '')}</div>
+    <button class="btn ghost wide" data-act="goalnew" style="margin-top:14px">⟳ Thiết lập mục tiêu mới</button>
   </div>
   <div class="card list">
     <button data-act="library"><span>Thư viện thực phẩm <span class="mute small">(${S.foods.items.length})</span></span>${ICON.next.replace('<svg', '<svg width="18" height="18"')}</button>
@@ -832,6 +846,116 @@ function accountView() {
     <button data-act="logout" style="color:var(--pro)"><span>${MODE === 'demo' ? 'Thoát chế độ dùng thử' : 'Đăng xuất'}</span></button>
   </div>
   <p class="small mute" style="text-align:center;margin:18px 0">Mục tiêu calo tính theo công thức Mifflin-St Jeor, chỉ để tham khảo.</p>`;
+}
+/* ---------- Thiết lập mục tiêu (theo luồng Wao) ---------- */
+const GT = { lose: ['Giảm cân', 'Tập trung vào giảm mỡ', 'cut'], gain: ['Tăng cân', 'Xây dựng cơ bắp, khỏe mạnh từ bên trong', 'bulk'], keep: ['Duy trì cân nặng', 'Vừa đốt mỡ, vừa tăng cơ để có body săn chắc.', 'recomp'] };
+const ACT_LV = [
+  [1.2, 'Không tập luyện, ít vận động', 'Ngồi nhiều, đi bộ dưới 2.500 bước/ngày.'],
+  [1.375, 'Vận động nhẹ nhàng', 'Đi bộ 2.500–6.499 bước/ngày hoặc tập 1–2 buổi/tuần.'],
+  [1.55, 'Chăm chỉ luyện tập', 'Đi bộ 6.500–9.999 bước/ngày; công việc di chuyển thường xuyên ≥ 5 giờ/ngày; tập đều 3–5 buổi/tuần, ≥ 45 phút/buổi.'],
+  [1.725, 'Rất năng động', 'Đi bộ ≥ 10.000 bước/ngày hoặc tập 6–7 buổi/tuần, hoặc công việc tay chân nặng.'],
+  [1.9, 'Cực kỳ năng động', 'Tập 2 buổi/ngày, vận động viên hoặc lao động rất nặng.']
+];
+const bmiOf = (w, h) => w / ((h / 100) ** 2);
+function bmiInfo(w, h) { // ngưỡng Châu Á – Thái Bình Dương (WHO)
+  const b = bmiOf(w, h);
+  if (b < 18.5) return { b, t: 'Thiếu cân', c: '#e3b448', d: 'Cân nặng thấp hơn mức khuyến nghị. Hãy ăn đủ chất và tăng cơ dần.' };
+  if (b < 23) return { b, t: 'Bình thường', c: '#9db86a', d: 'Bạn đang ở mức cân nặng hợp lý. Hãy duy trì thói quen lành mạnh để bảo vệ sức khỏe lâu dài.' };
+  if (b < 25) return { b, t: 'Thừa cân', c: '#e3b448', d: 'Cân nặng hơi cao so với chiều cao. Nên điều chỉnh ăn uống và tăng vận động.' };
+  if (b < 30) return { b, t: 'Béo phì độ I', c: '#e0694b', d: 'Cân nặng vượt ngưỡng an toàn, tăng nguy cơ tim mạch và chuyển hóa. Ưu tiên giảm cân một cách khoa học.' };
+  return { b, t: 'Béo phì độ II', c: '#e0694b', d: 'Cân nặng cao, nguy cơ sức khỏe đáng kể. Nên giảm cân từ từ và hỏi ý kiến bác sĩ.' };
+}
+const fmtDMY = s => s.slice(8) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4);
+const wkRange = (gt, w) => gt === 'gain' ? [0.1, 0.5] : [0.1, Math.min(1, Math.round(w * 0.01 / 0.05) * 0.05)];
+function wkLabel(gt, wk, w) {
+  const pc = wk / w * 100;
+  if (gt === 'gain') return pc < 0.15 ? ['Chậm', 'var(--mute)'] : pc <= 0.5 ? ['Khuyến nghị', '#6aa6f0'] : ['Nhanh', 'var(--pro)'];
+  return pc < 0.4 ? ['Chậm', 'var(--mute)'] : pc <= 0.85 ? ['Khuyến nghị', '#6aa6f0'] : ['Nhanh', 'var(--pro)'];
+}
+function goalWizard() {
+  const p = S.profile, cw = curW();
+  const W = { step: 0, gt: p.gt || (p.goal === 'bulk' ? 'gain' : p.goal === 'cut' ? 'lose' : 'keep'), w: cw, tw: p.target || Math.max(30, Math.round((cw - 5) * 2) / 2), act: p.act, wk: p.wk || 0.5 };
+  const el = sheet('', { full: true, lock: true });
+  const pc = () => ({ sex: p.sex, age: p.age, h: p.h, w: W.w, act: W.act, gt: W.gt, wk: W.wk });
+  const order = () => W.gt === 'keep' ? [0, 1, 2, 4, 6] : [0, 1, 2, 3, 4, 5, 6];
+  const nav = (d) => { const o = order(), i = o.indexOf(W.step) + d; if (i >= 0 && i < o.length) { W.step = o[i]; draw(); el.scrollTop = 0; } };
+  const top = () => { const o = order(), i = o.indexOf(W.step); return `<div class="wz-top"><button class="icon" data-w="back" aria-label="Quay lại">‹</button><div class="wz-bar"><i style="width:${Math.round(i / (o.length - 1) * 100)}%"></i></div></div>`; };
+  const foot = (label, dis) => `<div class="wz-foot"><button class="btn wide" data-w="next" ${dis ? 'disabled' : ''}>${label || 'Tiếp tục'}</button></div>`;
+  const ruler = (val, extra) => `<div class="wz-num"><button class="icon" data-w="m" aria-label="Giảm 0,1 kg">−</button><div><input id="wv" inputmode="decimal" value="${iv(val)}" aria-label="Cân nặng (kg)"><span>kg</span></div><button class="icon" data-w="p" aria-label="Tăng 0,1 kg">+</button></div>
+    <input type="range" id="wr" min="30" max="200" step="0.1" value="${val}" aria-label="Chọn cân nặng">${extra || ''}`;
+  const bmiCard = w => { const b = bmiInfo(w, p.h); return `<div class="wz-card" id="wbmi"><div class="between"><b>BMI của bạn: <span class="num" style="color:${b.c}">${f1(b.b)}</span></b><span class="wz-tag" style="background:${b.c}">${b.t}</span></div><p class="small mute" style="margin:8px 0 0">${b.d}</p></div>`; };
+  function result() {
+    const c = calc(pc()), g = GT[W.gt][0];
+    const diff = Math.abs(W.tw - W.w), weeks = W.gt === 'keep' ? 0 : diff / W.wk, end = addDays(today(), Math.ceil(weeks * 7));
+    const pp = Math.round(c.p * 4 / c.kcal * 100), ff = Math.round(c.f * 9 / c.kcal * 100), cc = 100 - pp - ff;
+    const R = 52, C = 2 * Math.PI * R, seg = (frac, off, col) => `<circle cx="60" cy="60" r="${R}" fill="none" stroke="${col}" stroke-width="12" stroke-dasharray="${C * frac} ${C}" stroke-dashoffset="${-C * off}" transform="rotate(-90 60 60)"/>`;
+    const path = W.gt === 'lose' ? 'M10 20 C 90 20, 130 90, 190 92 L 330 94' : W.gt === 'gain' ? 'M10 92 C 90 92, 130 22, 190 20 L 330 18' : 'M10 56 L 330 56';
+    const gx = W.gt === 'keep' ? 10 : 190, gy = W.gt === 'lose' ? 92 : W.gt === 'gain' ? 20 : 56;
+    return `${top()}
+    <svg viewBox="0 0 340 120" class="wz-chart" role="img" aria-label="Biểu đồ hành trình cân nặng"><defs><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9a441" stop-opacity=".5"/><stop offset="1" stop-color="#d9a441" stop-opacity="0"/></linearGradient></defs>
+      <path d="${path} L 330 112 L 10 112 Z" fill="url(#wg)"/><path d="${path}" fill="none" stroke="#f0c46a" stroke-width="3"/><circle cx="${gx}" cy="${gy}" r="6" fill="#17120d" stroke="#f0c46a" stroke-width="3"/>
+      <text x="10" y="128" font-size="10" fill="#a8957f">BÂY GIỜ</text><text x="${Math.min(gx + 6, 250)}" y="${gy - 12}" font-size="11" fill="#f0c46a" font-weight="700">${W.gt === 'keep' ? 'Duy trì' : 'Mục tiêu'}</text></svg>
+    <h2 style="text-align:center;margin:22px 0 4px">${esc(USER.name.split(' ').slice(-2).join(' '))}, kế hoạch sức khỏe của bạn đã sẵn sàng!</h2>
+    <h3 style="margin-top:20px">Lượng calo mục tiêu bạn cần nạp</h3>
+    <p class="small mute" style="margin:4px 0 10px">${W.gt === 'lose' ? 'Để giảm cân' : W.gt === 'gain' ? 'Để tăng cân' : 'Để duy trì cân nặng'}, ước tính lượng calo cần thiết cho hoạt động mỗi ngày của bạn là</p>
+    <div class="wz-big"><div><b class="num">${f0(c.kcal)}</b><span>kcal/ngày</span></div><div><b class="num">${f0(c.kcal * 7)}</b><span>kcal/tuần</span></div></div>
+    <div class="wz-card" style="margin-top:14px;text-align:center"><span class="small mute">TDEE bạn cần nạp trong ngày</span><b class="num" style="display:block;font-size:24px">${f0(c.tdee)} kcal</b></div>
+    ${W.gt === 'keep' ? '' : `<div class="wz-op">${c.def >= 0 ? '−' : '+'}</div><div class="wz-card" style="text-align:center"><span class="small mute">${c.def >= 0 ? 'Calo thâm hụt từ ăn uống' : 'Calo dư từ ăn uống'}</span><b class="num" style="display:block;font-size:24px">${f0(Math.abs(c.def))} kcal</b></div>
+    <p class="mute small" style="margin:16px 0 6px">Dựa trên thông tin trên, bạn sẽ đạt mục tiêu</p><div class="wz-card" style="text-align:center"><b style="font-size:18px">${f1(W.tw)} kg vào ${fmtDMY(end)}</b></div>`}
+    <h3 style="margin-top:22px">Tỷ lệ dinh dưỡng khuyến nghị</h3>
+    <p class="small mute" style="margin:4px 0 10px">Đạm ${W.gt === 'lose' ? '2,0' : '1,8'} g/kg để giữ và xây cơ, béo tối thiểu 25% calo (và ≥ 0,6 g/kg), phần còn lại là đường bột.</p>
+    <div class="wz-card wz-mac"><svg viewBox="0 0 120 120" aria-hidden="true">${seg(pp / 100, 0, '#e0694b')}${seg(cc / 100, pp / 100, '#e3b448')}${seg(ff / 100, (pp + cc) / 100, '#7fb0c8')}<text x="60" y="66" text-anchor="middle" font-size="20" font-weight="700" fill="#f4eadc">${f0(c.kcal)}</text></svg>
+      <div><div class="between"><span><i class="dot" style="background:#e0694b"></i>Chất đạm</span><b class="num">${pp}% (${c.p} g)</b></div><div class="between"><span><i class="dot" style="background:#e3b448"></i>Đường bột</span><b class="num">${cc}% (${c.c} g)</b></div><div class="between"><span><i class="dot" style="background:#7fb0c8"></i>Chất béo</span><b class="num">${ff}% (${c.f} g)</b></div></div></div>
+    ${c.kcal * 1 === Math.round(c.bmr / 10) * 10 && c.def < (W.wk * 7700 / 7) - 5 && W.gt === 'lose' ? '<div class="note" style="margin-top:12px">Mức giảm này làm calo chạm ngưỡng BMR nên app giữ calo không thấp hơn BMR. Tốc độ thực tế sẽ chậm hơn một chút.</div>' : ''}
+    ${foot('Bắt đầu hành trình')}`;
+  }
+  function draw() {
+    let h = '';
+    if (W.step === 0) h = `<div class="wz-top"><span></span><button class="icon" data-act="close" aria-label="Đóng">${ICON.close}</button></div>
+      <div class="wz-hero">🎯</div><h2 style="text-align:center;margin:24px 0 8px">Bắt đầu mục tiêu mới</h2><p class="mute" style="text-align:center;margin:0 0 26px">Làm mới hành trình dựa trên cân nặng hiện tại và mục tiêu của bạn.</p>
+      <h3>Khi bạn thiết lập lại mục tiêu, app sẽ:</h3>
+      <div class="wz-li"><b>1</b><span>Tính lại TDEE, BMR và lượng calo mục tiêu.</span></div><div class="wz-li"><b>2</b><span>Cập nhật lại hành trình để phản ánh đúng tiến độ theo mục tiêu mới.</span></div>
+      <div class="wz-foot two"><button class="btn ghost" data-act="close">Từ chối</button><button class="btn" data-w="next">Thiết lập mới</button></div>`;
+    else if (W.step === 1) h = `${top()}<div class="wz-q">Mục tiêu cân nặng của bạn</div><div class="wz-opts">${Object.entries(GT).map(([k, [n, d]]) => `<button class="wz-opt ${W.gt === k ? 'on' : ''}" data-gt="${k}"><b>${n}</b><span>${d}</span></button>`).join('')}</div>${foot()}`;
+    else if (W.step === 2) h = `${top()}<div class="wz-q">Cân nặng hiện tại của bạn</div>${ruler(W.w, bmiCard(W.w))}${foot('Tiếp tục', !(W.w >= 30 && W.w <= 200))}`;
+    else if (W.step === 3) { const ok = W.gt === 'lose' ? W.tw < W.w : W.tw > W.w; h = `${top()}<div class="wz-q">Cân nặng mong muốn</div><div class="wz-from">Hiện tại ${f1(W.w)} kg</div>${ruler(W.tw, bmiCard(W.tw))}<p class="small" id="whint" style="color:var(--pro);text-align:center;margin:8px 0 0" ${ok ? 'hidden' : ''}>${W.gt === 'lose' ? 'Cân mong muốn phải thấp hơn cân hiện tại.' : 'Cân mong muốn phải cao hơn cân hiện tại.'}</p>${foot('Tiếp tục', !ok)}`; }
+    else if (W.step === 4) h = `${top()}<div class="wz-q">Cường độ tập luyện trong tuần của bạn là...</div><div class="wz-opts">${ACT_LV.map(([v, n, d]) => `<button class="wz-opt ${W.act === v ? 'on' : ''}" data-av="${v}"><b>${n}</b>${W.act === v ? `<span>${d}</span>` : ''}</button>`).join('')}<p class="small mute" style="margin:6px 2px 0">Không cần khớp hết tiêu chí, chỉ cần giống một đặc điểm là chọn được mức phù hợp.</p></div>${foot()}`;
+    else if (W.step === 5) { const [lo, hi] = wkRange(W.gt, W.w); W.wk = Math.min(hi, Math.max(lo, W.wk)); const c = calc(pc()), [lb, lc] = wkLabel(W.gt, W.wk, W.w);
+      h = `${top()}<div class="wz-q">Mục tiêu hàng tuần của bạn</div><div class="wz-from">Số kg ${W.gt === 'lose' ? 'giảm' : 'tăng'}</div><div class="wz-num one"><div><b id="wkv" class="num">${f1(Math.round(W.wk * 100) / 100).replace(/^(\d+),(\d)$/, '$1,$2')}</b><span>kg</span></div></div><div class="wz-lab" id="wkl" style="color:${lc}">${lb}</div>
+      <p class="wz-kc" id="wkc">Mục tiêu calo hằng ngày ước tính ${f0(c.kcal)} kcal</p><input type="range" id="wkr" min="${lo}" max="${hi}" step="0.05" value="${W.wk}" aria-label="Số kg mỗi tuần"><div class="between small mute"><span>Chậm</span><span>Nhanh</span></div>${foot()}`; }
+    else h = result();
+    el.innerHTML = h; bind();
+  }
+  function bind() {
+    el.querySelectorAll('[data-gt]').forEach(b => b.addEventListener('click', () => { W.gt = b.dataset.gt; if (W.gt === 'gain' && W.tw <= W.w) W.tw = Math.round((W.w + 5) * 2) / 2; if (W.gt === 'lose' && W.tw >= W.w) W.tw = Math.round((W.w - 5) * 2) / 2; W.wk = W.gt === 'gain' ? 0.25 : 0.5; draw(); }));
+    el.querySelectorAll('[data-av]').forEach(b => b.addEventListener('click', () => { W.act = +b.dataset.av; draw(); }));
+    el.querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', () => {
+      const k = b.dataset.w;
+      if (k === 'back') nav(-1);
+      else if (k === 'next') { if (W.step === 6) finish(); else nav(1); }
+      else if (k === 'm' || k === 'p') setW(Math.round((cur() + (k === 'p' ? 0.1 : -0.1)) * 10) / 10, true);
+    }));
+    const wr = el.querySelector('#wr'), wv = el.querySelector('#wv');
+    if (wr) { wr.addEventListener('input', () => setW(+wr.value, true)); wv.addEventListener('input', () => { const v = num(wv.value); if (v >= 30 && v <= 200) setW(v, false); else if (W.step === 2) el.querySelector('[data-w=next]').disabled = true; }); }
+    const kr = el.querySelector('#wkr');
+    if (kr) kr.addEventListener('input', () => { W.wk = Math.round(+kr.value * 100) / 100; const c = calc(pc()), [lb, lc] = wkLabel(W.gt, W.wk, W.w); el.querySelector('#wkv').textContent = iv(W.wk * 1).replace(/^(\d+)$/, '$1'); el.querySelector('#wkl').textContent = lb; el.querySelector('#wkl').style.color = lc; el.querySelector('#wkc').textContent = 'Mục tiêu calo hằng ngày ước tính ' + f0(c.kcal) + ' kcal'; });
+  }
+  const cur = () => W.step === 2 ? W.w : W.tw;
+  function setW(v, upd) {
+    v = Math.min(200, Math.max(30, v)); if (W.step === 2) W.w = v; else W.tw = v;
+    const wr = el.querySelector('#wr'), wv = el.querySelector('#wv'); if (upd) { wr.value = v; wv.value = iv(v); }
+    const bm = el.querySelector('#wbmi'); if (bm) bm.outerHTML = bmiCard(v);
+    const nx = el.querySelector('[data-w=next]'), hint = el.querySelector('#whint');
+    if (W.step === 3) { const ok = W.gt === 'lose' ? W.tw < W.w : W.tw > W.w; nx.disabled = !ok; hint.hidden = ok; } else nx.disabled = false;
+  }
+  function finish() {
+    const c = calc(pc());
+    S.profile = { ...p, w: W.w, act: W.act, gt: W.gt, goal: GT[W.gt][2], wk: W.gt === 'keep' ? 0 : W.wk, target: W.gt === 'keep' ? null : W.tw, custom: null, goalDate: today() };
+    save('profile');
+    if (Math.abs(cw - W.w) > 0.001) { S.weights.list = [...S.weights.list.filter(w => w.date !== today()), { date: today(), kg: W.w }].sort((a, b) => a.date.localeCompare(b.date)); save('weights'); }
+    closeSheet(); render(); toast('Đã cập nhật mục tiêu: ' + f0(c.kcal) + ' kcal/ngày');
+  }
+  draw();
 }
 function profileForm(first) {
   const p = S.profile || { sex: 'nam', age: '', h: '', w: '', act: 1.55, goal: 'recomp', target: '', custom: null };
@@ -848,7 +972,8 @@ function profileForm(first) {
     <div class="grid2"><div class="f"><label for="pwt">Nước mỗi ngày (ml)</label><input id="pwt" inputmode="numeric" value="${p.water || ''}" placeholder="Tự tính"></div><div class="f"><label for="pst">Bước chân mỗi ngày</label><input id="pst" inputmode="numeric" value="${p.steps || ''}" placeholder="8.000"></div></div>
     <button class="btn wide" id="ok" style="margin-top:18px">${first ? 'Bắt đầu' : 'Lưu'}</button>`, { lock: first });
   let sex = p.sex, goal = p.goal;
-  const v = () => ({ sex, goal, age: num(el.querySelector('#pa').value), h: num(el.querySelector('#ph').value), w: num(el.querySelector('#pw').value), act: num(el.querySelector('#pact').value) });
+  const keepGt = () => (p.gt && goal === p.goal) ? { gt: p.gt, wk: p.wk, goalDate: p.goalDate } : { gt: undefined, wk: undefined, goalDate: undefined };
+  const v = () => ({ sex, goal, ...keepGt(), age: num(el.querySelector('#pa').value), h: num(el.querySelector('#ph').value), w: num(el.querySelector('#pw').value), act: num(el.querySelector('#pact').value) });
   const cus = el.querySelector('#cus'), cb = el.querySelector('#cusbox');
   const prev = () => {
     const x = v(); const ok = x.age > 0 && x.h > 0 && x.w > 0;
@@ -935,6 +1060,7 @@ document.addEventListener('click', e => {
   else if (act === 'ropen') { RV.open = !RV.open; render(); }
   else if (act === 'range') { RANGE = +a.dataset.v; render(); }
   else if (act === 'profile') profileForm(false);
+  else if (act === 'goalnew') goalWizard();
   else if (act === 'library') librarySheet();
   else if (act === 'logout') logout();
 });
