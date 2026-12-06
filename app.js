@@ -29,11 +29,21 @@ const dateLabel = s => {
   if (s === addDays(t, -1)) return 'Hôm qua, ' + base;
   return (d.getDay() ? 'Thứ ' + (d.getDay() + 1) : 'Chủ nhật') + ', ' + base;
 };
-const MEALS = [
-  {k: 'sang', n: 'Bữa sáng'}, {k: 'trua', n: 'Bữa trưa'},
-  {k: 'phu', n: 'Bữa phụ'}, {k: 'toi', n: 'Bữa tối'}
+const HOURS = Array.from({ length: 19 }, (_, i) => i + 5); // 05:00 – 23:00
+const hourNow = () => Math.min(23, Math.max(5, new Date().getHours()));
+const OLD_MEAL_H = { sang: 7, trua: 12, phu: 15, toi: 19 };
+const hourOf = e => e.h ?? (e.t ? parseInt(e.t, 10) : OLD_MEAL_H[e.meal] ?? 12);
+const hLabel = h => pad(h) + ':00';
+const hourOpts = sel => Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${h === sel ? 'selected' : ''}>${hLabel(h)}</option>`).join('');
+const iv = n => String(Math.round(n * 10) / 10).replace('.', ','); // số hiển thị trong ô nhập, không có dấu chấm hàng nghìn
+/* Vi chất: [mã, tên, đơn vị, nhóm]. Lưu trong food.m, tính trên 100 g/ml. Thiếu = chưa có số liệu */
+const MICRO = [
+  ['fib', 'Chất xơ', 'g', 'carb'], ['sug', 'Đường', 'g', 'carb'],
+  ['chol', 'Cholesterol', 'mg', ''], ['na', 'Natri (muối)', 'mg', ''],
+  ['vA', 'Vitamin A', 'mcg', 'vit'], ['vB1', 'Vitamin B1', 'mg', 'vit'], ['vB2', 'Vitamin B2', 'mg', 'vit'], ['vB6', 'Vitamin B6', 'mg', 'vit'],
+  ['vB12', 'Vitamin B12', 'mcg', 'vit'], ['vC', 'Vitamin C', 'mg', 'vit'], ['vD', 'Vitamin D', 'mcg', 'vit'], ['vE', 'Vitamin E', 'mg', 'vit'],
+  ['ca', 'Canxi', 'mg', 'min'], ['fe', 'Sắt', 'mg', 'min'], ['kal', 'Kali', 'mg', 'min'], ['mgm', 'Magie', 'mg', 'min'], ['zn', 'Kẽm', 'mg', 'min']
 ];
-const mealNow = () => { const h = new Date().getHours(); return h < 10 ? 'sang' : h < 14 ? 'trua' : h < 18 ? 'phu' : 'toi'; };
 let toastT;
 function toast(msg) {
   document.querySelector('.toast')?.remove(); clearTimeout(toastT);
@@ -49,8 +59,13 @@ const ICON = {
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m15 5-7 7 7 7"/></svg>',
   next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 5 7 7-7 7"/></svg>',
   close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  heart: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+  down: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>',
   star: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>'
 };
+const mpcf = o => `<div class="mline"><span>${ICON.pro}${f1(o.p)} g</span><span>${ICON.carb}${f1(o.c)} g</span><span>${ICON.fat}${f1(o.f)} g</span></div>`;
+const domMacro = o => { const P = o.p * 4, C = o.c * 4, F = o.f * 9; return P >= C && P >= F ? 'pro' : C >= F ? 'carb' : 'fat'; };
+const thumb = (o, big) => `<div class="thumb t-${domMacro(o)}${big ? ' big' : ''}">${esc(String(o.name || '?').trim().charAt(0).toUpperCase())}</div>`;
 const mline = o => `<div class="mline"><span>${ICON.kcal}${f0(o.kcal)} kcal</span><span>${ICON.pro}${f1(o.p)} g</span><span>${ICON.carb}${f1(o.c)} g</span><span>${ICON.fat}${f1(o.f)} g</span></div>`;
 
 /* ---------- 2. Lưu trữ ----------
@@ -102,8 +117,11 @@ window.addEventListener('beforeunload', e => { if (inflight || waiting.size) e.p
 function day(d) { return S.days[d] || { entries: [], water: 0, steps: 0, ex: [] }; }
 function dayW(d) { if (!S.days[d]) S.days[d] = { entries: [], water: 0, steps: 0, ex: [] }; return S.days[d]; }
 function totals(d) {
-  const t = { kcal: 0, p: 0, c: 0, f: 0 };
-  for (const e of day(d).entries) { t.kcal += e.kcal; t.p += e.p; t.c += e.c; t.f += e.f; }
+  const t = { kcal: 0, p: 0, c: 0, f: 0, m: {} };
+  for (const e of day(d).entries) {
+    t.kcal += e.kcal; t.p += e.p; t.c += e.c; t.f += e.f;
+    for (const k in e.m || {}) t.m[k] = (t.m[k] || 0) + e.m[k];
+  }
   return t;
 }
 const exKcal = d => day(d).ex.reduce((a, x) => a + num(x.kcal), 0);
@@ -185,6 +203,7 @@ function render() {
   $('#top-ttl').textContent = VIEW === 'home' ? dateLabel(SEL).toUpperCase() : VIEW === 'log' ? 'NHẬT KÝ' : VIEW === 'report' ? 'BÁO CÁO' : 'TÀI KHOẢN';
   $('#view').innerHTML = { home: homeView, log: logView, report: reportView, account: accountView }[VIEW]();
   if (VIEW === 'home' || VIEW === 'report') drawWeight();
+  if (VIEW === 'log') setupLog();
 }
 function weekStrip() {
   const d = parseYmd(SEL), mon = addDays(SEL, -((d.getDay() + 6) % 7)), t = today();
@@ -260,9 +279,10 @@ function homeView() {
   </div>`;
 }
 function entryRow(e) {
-  return `<div class="item" data-act="editentry" data-id="${e.id}" role="button" tabindex="0">
-    <div class="thumb">${esc(e.name.trim().charAt(0).toUpperCase())}</div>
-    <div class="grow"><div class="nm">${esc(e.name)}</div><div class="small mute">${f0(e.g)} ${esc(e.unit || 'g')}${e.sv ? ' · ' + esc(e.sv) : ''} · ${esc(e.t || '')}</div>${mline(e)}</div>
+  return `<div class="ent" data-act="editentry" data-id="${e.id}" role="button" tabindex="0">
+    ${thumb(e)}
+    <div class="grow"><div class="nm">${esc(e.name)}</div>
+    <div class="small mute">${e.sv ? esc(e.sv) + ' • ' : ''}${f1(e.g)} ${esc(e.unit || 'g')} • ${f0(e.kcal)} kcal</div>${mpcf(e)}</div>
   </div>`;
 }
 function drawWeight() {
@@ -289,24 +309,44 @@ function drawWeight() {
 }
 
 /* ---------- 6. Nhật ký ---------- */
+let LOGSCROLL = true;
 function logView() {
   const g = T(), t = totals(SEL), dd = day(SEL);
-  const mini = [['kcal', t.kcal, g.kcal], ['pro', t.p, g.p], ['carb', t.c, g.c], ['fat', t.f, g.f]];
+  const pg1 = [['kcal', t.kcal, g.kcal], ['pro', t.p, g.p], ['carb', t.c, g.c], ['fat', t.f, g.f]];
+  const pg2 = [['fib', 'Chất xơ', t.m.fib || 0, Math.round(g.kcal / 1000 * 14), 'g'], ['sug', 'Đường', t.m.sug || 0, Math.round(g.kcal * 0.1 / 4), 'g'],
+    ['na', 'Natri', t.m.na || 0, 2000, 'mg'], ['water', 'Nước', dd.water, waterGoal(), 'ml']];
+  const hrs = [...new Set([...HOURS, ...dd.entries.map(hourOf)])].sort((a, b) => a - b);
+  const bar = (k, v, m) => `<div class="bar"><i class="c-${k}" style="width:${Math.min(100, m ? v / m * 100 : 0)}%"></i></div>`;
   return `
-  <div class="datenav">
-    <button class="icon" data-act="shift" data-v="-1" aria-label="Ngày trước">${ICON.back}</button>
-    <h2>${esc(dateLabel(SEL))}</h2>
-    <button class="icon" data-act="shift" data-v="1" aria-label="Ngày sau">${ICON.next}</button>
+  <div class="logtop">
+    <div class="datenav">
+      <button class="icon" data-act="shift" data-v="-1" aria-label="Ngày trước">${ICON.back}</button>
+      <h2>${esc(SEL === today() ? 'Hôm nay' : dateLabel(SEL))}</h2>
+      <button class="icon" data-act="shift" data-v="1" aria-label="Ngày sau">${ICON.next}</button>
+    </div>
+    <div class="pager" id="pager">
+      <div class="mini4">${pg1.map(([k, v, m]) => `<div><span class="num">${ICON[k]} ${f0(v)} / ${f0(m)}</span>${bar(k, v, m)}</div>`).join('')}</div>
+      <div class="mini4 pg2">${pg2.map(([k, n, v, m, u]) => `<div><span>${n}</span><span class="num mute">${f0(v)} / ${f0(m)} ${u}</span>${bar(k, v, m)}</div>`).join('')}</div>
+    </div>
+    <div class="dots"><i class="on"></i><i></i></div>
   </div>
-  <div class="mini4">${mini.map(([k, v, m]) => `<div><span class="num">${ICON[k]} ${f0(v)} / ${f0(m)}</span><div class="bar"><i class="c-${k}" style="width:${Math.min(100, m ? v / m * 100 : 0)}%"></i></div></div>`).join('')}</div>
-  ${MEALS.map(m => {
-    const es = dd.entries.filter(e => e.meal === m.k), s = es.reduce((a, e) => a + e.kcal, 0);
-    return `<div class="card meal">
-      <div class="between"><h3>${m.n} <span class="tot num">${es.length ? f0(s) + ' kcal' : ''}</span></h3>
-      <button class="icon" data-act="add" data-meal="${m.k}" aria-label="Thêm vào ${m.n}">${ICON.plus}</button></div>
-      ${es.length ? es.map(entryRow).join('') : '<div class="small mute" style="margin-top:6px">Chưa có món</div>'}
-    </div>`;
-  }).join('')}`;
+  <div class="timeline">${hrs.map(h => {
+    const es = dd.entries.filter(e => hourOf(e) === h);
+    const s = es.reduce((a, e) => ({ kcal: a.kcal + e.kcal, p: a.p + e.p, c: a.c + e.c, f: a.f + e.f }), { kcal: 0, p: 0, c: 0, f: 0 });
+    return `<div class="hrow" id="h-${h}"><span class="hchip num">${hLabel(h)}</span>${es.length ? `<div class="grow">${mline(s)}</div>` : '<div class="hline"></div>'}
+      <button class="icon" data-act="add" data-h="${h}" aria-label="Thêm món lúc ${hLabel(h)}">${ICON.plus}</button></div>${es.map(entryRow).join('')}`;
+  }).join('')}</div>`;
+}
+function setupLog() {
+  const pg = $('#pager');
+  if (pg) pg.addEventListener('scroll', () => { const i = Math.round(pg.scrollLeft / pg.clientWidth); document.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k === i)); }, { passive: true });
+  if (LOGSCROLL) {
+    LOGSCROLL = false;
+    const es = day(SEL).entries.map(hourOf);
+    const h = SEL === today() ? hourNow() - 1 : es.length ? Math.min(...es) : 7;
+    const el = document.getElementById('h-' + Math.max(5, h));
+    if (el && h > 6) el.scrollIntoView({ block: 'start' }); else scrollTo(0, 0);
+  }
 }
 
 /* ---------- 7. Bảng trượt: thêm món, tạo món, công thức ---------- */
@@ -323,18 +363,21 @@ function sheet(html, { lock } = {}) {
 function closeSheet() { if (sheetClose) { sheetClose(); sheetClose = null; } }
 const hd = (title, lock) => `<div class="hd"><h2>${title}</h2>${lock ? '' : `<button class="icon" data-act="close" aria-label="Đóng">${ICON.close}</button>`}</div>`;
 const food = id => S.foods.items.find(x => x.id === id);
-const per = (f, g) => ({ kcal: f.kcal * g / 100, p: f.p * g / 100, c: f.c * g / 100, f: f.f * g / 100 });
+const per = (f, g) => {
+  const k = g / 100, m = {};
+  for (const [id] of MICRO) if (f.m && f.m[id] != null) m[id] = f.m[id] * k;
+  return { kcal: f.kcal * k, p: f.p * k, c: f.c * k, f: f.f * k, m };
+};
 
-let ADD = { meal: 'sang', tab: 'recent', q: '' };
-function addSheet(meal) {
-  ADD = { meal: meal || (SEL === today() ? mealNow() : 'trua'), tab: S.foods.recent.length ? 'recent' : 'lib', q: '' };
-  const el = sheet(`${hd('Thêm món')}
-    <div class="seg" id="mealseg">${MEALS.map(m => `<button class="pill ${m.k === ADD.meal ? 'on' : ''}" data-act="meal" data-k="${m.k}">${m.n}</button>`).join('')}</div>
-    <div class="small mute" style="margin-top:8px">${esc(dateLabel(SEL))}</div>
-    <div class="search" style="margin-top:12px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Tìm thực phẩm…" autocomplete="off"></div>
+let ADD = { h: 12, tab: 'recent', q: '' };
+function addSheet(h) {
+  ADD = { h: h != null && h !== '' ? +h : (SEL === today() ? hourNow() : 12), tab: S.foods.recent.length ? 'recent' : 'lib', q: '' };
+  const el = sheet(`<div class="hd"><h2 class="grow">${SEL === today() ? 'Hôm nay' : esc(dateLabel(SEL))} • <select id="hsel" class="hsel" aria-label="Giờ ăn">${hourOpts(ADD.h)}</select></h2><button class="icon" data-act="close" aria-label="Đóng">${ICON.close}</button></div>
+    <div class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Tìm thực phẩm…" autocomplete="off"></div>
     <div class="tabs">${[['recent', 'Gần đây'], ['lib', 'Thư viện'], ['fav', 'Yêu thích']].map(([k, n]) => `<button data-act="tab" data-k="${k}" class="${k === ADD.tab ? 'on' : ''}">${n}</button>`).join('')}</div>
     <div class="two" style="margin:12px 0 4px"><button class="btn ghost" data-act="newfood">+ Tạo thực phẩm</button><button class="btn ghost" data-act="recipe">+ Tạo công thức</button></div>
     <div id="flist"></div>`);
+  el.querySelector('#hsel').addEventListener('change', e => { ADD.h = +e.target.value; });
   el.querySelector('#q').addEventListener('input', e => { ADD.q = e.target.value; foodList(); });
   foodList();
 }
@@ -347,46 +390,74 @@ function foodList() {
   else list = [...S.foods.items].sort((a, b) => a.name.localeCompare(b.name, 'vi'));
   box.innerHTML = list.length ? list.map(f => {
     const g = f.sv ? f.sv.g : 100;
-    return `<div class="item"><div class="thumb ${f.type === 'recipe' ? 'rc' : ''}">${esc(f.name.charAt(0).toUpperCase())}</div>
+    return `<div class="item">${thumb(f)}
       <div class="grow" data-act="pick" data-id="${f.id}" role="button" tabindex="0"><div class="nm">${esc(f.name)}</div>
-      <div class="small mute">${f.sv ? esc(f.sv.n) + ' · ' : ''}${f0(g)} ${esc(f.unit)}${f.type === 'recipe' ? ' · công thức' : ''}</div>${mline(per(f, g))}</div>
+      <div class="small mute">${f.sv ? esc(f.sv.n) + ' • ' : ''}${f0(g)} ${esc(f.unit)} • ${f0(per(f, g).kcal)} kcal${f.type === 'recipe' ? ' • công thức' : ''}</div>${mpcf(per(f, g))}</div>
       <button class="add" data-act="quick" data-id="${f.id}" aria-label="Thêm nhanh ${esc(f.name)}">${ICON.plus}</button></div>`;
-  }).join('') : `<div class="empty">${ADD.q ? 'Không tìm thấy. Tạo thực phẩm mới ở nút phía trên.' : ADD.tab === 'fav' ? 'Chưa có món yêu thích. Bấm ngôi sao khi chọn món.' : ADD.tab === 'recent' ? 'Chưa có món nào gần đây.' : 'Thư viện trống.'}</div>`;
+  }).join('') : `<div class="empty">${ADD.q ? 'Không tìm thấy. Tạo thực phẩm mới ở nút phía trên.' : ADD.tab === 'fav' ? 'Chưa có món yêu thích. Bấm hình trái tim trong trang chi tiết món.' : ADD.tab === 'recent' ? 'Chưa có món nào gần đây.' : 'Thư viện trống.'}</div>`;
 }
-function addEntry(f, g, svName, meal, editId) {
-  const d = dayW(SEL), v = per(f, g);
-  const e = { id: editId || uid(), meal, foodId: f.id, name: f.name, unit: f.unit, g, sv: svName || '', ...v, t: editId ? (d.entries.find(x => x.id === editId)?.t || nowHM()) : nowHM() };
+function addEntry(f, g, svName, h, editId) {
+  const d = dayW(SEL);
+  const e = { id: editId || uid(), h, t: hLabel(h), foodId: f.id, name: f.name, unit: f.unit, g, sv: svName || '', ...per(f, g) };
   if (editId) d.entries = d.entries.map(x => x.id === editId ? e : x); else d.entries.push(e);
   S.foods.recent = [f.id, ...S.foods.recent.filter(x => x !== f.id)].slice(0, 20);
   save('d-' + SEL); save('foods');
 }
-function qtySheet(f, entry) {
-  const sv = f.sv, start = entry ? { mode: entry.sv && sv ? 'sv' : 'g', n: entry.sv && sv ? entry.g / sv.g : entry.g } : sv ? { mode: 'sv', n: 1 } : { mode: 'g', n: 100 };
-  let mode = start.mode, meal = entry ? entry.meal : ADD.meal;
+function macroRing(v) {
+  const P = v.p * 4, C = v.c * 4, F = v.f * 9, Tt = P + C + F, R = 40, Cc = 2 * Math.PI * R;
+  let off = 0, svg = '';
+  if (!Tt) svg = `<circle cx="50" cy="50" r="${R}" stroke="var(--s3)"/>`;
+  else for (const [x, col] of [[P, 'var(--pro)'], [C, 'var(--carb)'], [F, 'var(--fat)']]) {
+    const L = x / Tt * Cc; if (L > 0) { svg += `<circle cx="50" cy="50" r="${R}" stroke="${col}" stroke-dasharray="${L} ${Cc - L}" stroke-dashoffset="${-off}"/>`; off += L; }
+  }
+  return { svg: `<svg viewBox="0 0 100 100">${svg}</svg>`, pct: [P, C, F].map(x => Tt ? Math.round(x / Tt * 100) : 0) };
+}
+function nutriTable(v) {
+  const val = (x, u) => x == null ? '–' : f1(x) + ' ' + u;
+  const row = (n, x, cls) => `<div class="nrow ${cls || ''}"><span>${n}</span><span class="num">${x}</span></div>`;
+  const grp = g => MICRO.filter(m => m[3] === g).map(([id, n, u]) => row(n, val(v.m[id], u), 'sub')).join('');
+  return row('Năng lượng', f0(v.kcal) + ' kcal', 'main') + row('Đường bột (carb)', f1(v.c) + ' g', 'main') + grp('carb')
+    + row('Chất béo (fat)', f1(v.f) + ' g', 'main') + row('Chất đạm (protein)', f1(v.p) + ' g', 'main')
+    + MICRO.filter(m => !m[3]).map(([id, n, u]) => row(n, val(v.m[id], u), 'main')).join('')
+    + '<div class="nrow main"><span>Vitamin</span></div>' + grp('vit')
+    + '<div class="nrow main"><span>Khoáng chất</span></div>' + grp('min')
+    + '<p class="small mute" style="margin:10px 0 0">Dấu – là chưa có số liệu. Bổ sung trong phần sửa thông tin thực phẩm.</p>';
+}
+function detailSheet(f, entry) {
+  const sv = f.sv;
+  const start = entry ? (entry.sv && sv ? { mode: 'sv', n: entry.g / sv.g } : { mode: 'g', n: entry.g }) : sv ? { mode: 'sv', n: 1 } : { mode: 'g', n: 100 };
+  let mode = start.mode, open = false;
   const isFav = () => S.foods.fav.includes(f.id);
-  const el = sheet(`${hd(esc(f.name))}
-    <div class="seg">${MEALS.map(m => `<button class="pill ${m.k === meal ? 'on' : ''}" data-k="${m.k}" data-meal2>${m.n}</button>`).join('')}</div>
-    <div class="grid2" style="margin-top:14px">
-      <div class="f" style="margin:0"><label for="qn">Số lượng</label><input id="qn" inputmode="decimal" value="${f1(start.n)}"></div>
-      <div class="f" style="margin:0"><label for="qm">Đơn vị</label><select id="qm"><option value="g">${esc(f.unit)}</option>${sv ? `<option value="sv">${esc(sv.n)} (${f0(sv.g)} ${esc(f.unit)})</option>` : ''}</select></div>
-    </div>
-    <div class="preview" id="pv"></div>
-    <div class="row" style="margin-top:16px">
-      <button class="icon star ${isFav() ? 'on' : ''}" id="favb" aria-label="Yêu thích">${ICON.star}</button>
-      ${entry ? '<button class="btn danger" id="del">Xóa</button>' : ''}
-      <button class="btn grow" id="ok">${entry ? 'Lưu' : 'Thêm vào nhật ký'}</button>
-    </div>
-    ${f.type === 'food' ? `<button class="btn line wide" style="margin-top:10px" id="editf">Sửa thông tin thực phẩm</button>` : `<button class="btn line wide" style="margin-top:10px" id="editr">Sửa công thức</button>`}`);
+  const known = !!food(f.id);
+  const el = sheet(`<div class="hd"><button class="icon" data-act="close" aria-label="Quay lại">${ICON.back}</button><div class="grow"></div>
+      ${known ? `<button class="icon fav ${isFav() ? 'on' : ''}" id="favb" aria-label="Yêu thích">${ICON.heart}</button>` : ''}</div>
+    <div class="dtop">${thumb(f, true)}<h2>${esc(f.name)}</h2><div class="small mute" id="dq"></div></div>
+    <div class="dmac" id="dmac"></div>
+    <button class="ntoggle" id="ntg" aria-expanded="false">Hiển thị giá trị dinh dưỡng ${ICON.down}</button>
+    <div id="ntab" class="ntab" hidden></div>
+    ${f.type === 'recipe' && f.ing?.length ? `<h3 style="margin-top:22px">Nguyên liệu</h3><div class="chips">${f.ing.map(i => { const x = food(i.id); return x ? `<span class="chip">${esc(x.name)} · ${f0(i.g)} ${esc(x.unit)}</span>` : ''; }).join('')}</div>` : ''}
+    <div class="seg" style="margin-top:16px">${known ? (f.type === 'recipe' ? '<button class="pill" id="editr">Sửa công thức</button>' : '<button class="pill" id="editf">Sửa thông tin thực phẩm</button>') : ''}${entry ? '<button class="pill" id="del" style="color:var(--pro)">Xóa khỏi nhật ký</button>' : ''}</div>
+    <div class="dfoot">
+      <div class="lab">Khẩu phần tùy chỉnh</div>
+      <div class="qbox"><input id="qn" inputmode="decimal" value="${iv(start.n)}" aria-label="Số lượng"><select id="qm" aria-label="Đơn vị"><option value="g">${esc(f.unit)}</option>${sv ? `<option value="sv">${esc(sv.n)} (${f0(sv.g)} ${esc(f.unit)})</option>` : ''}</select></div>
+      <div class="row" style="margin-top:10px"><select id="hh" class="in" style="width:auto;min-height:48px" aria-label="Giờ ăn">${hourOpts(entry ? hourOf(entry) : ADD.h)}</select><button class="btn grow" id="ok">${entry ? 'Cập nhật' : 'Thêm vào nhật ký'}</button></div>
+    </div>`);
   const qn = el.querySelector('#qn'), qm = el.querySelector('#qm'); qm.value = mode;
   const grams = () => mode === 'sv' ? num(qn.value) * sv.g : num(qn.value);
-  const upd = () => { const v = per(f, grams()); el.querySelector('#pv').innerHTML = `<div><b class="num">${f0(v.kcal)}</b><span>kcal</span></div><div><b class="num">${f1(v.p)}</b><span>Đạm (g)</span></div><div><b class="num">${f1(v.c)}</b><span>Bột (g)</span></div><div><b class="num">${f1(v.f)}</b><span>Béo (g)</span></div>`; };
+  const upd = () => {
+    const g = grams(), v = per(f, g), r = macroRing(v);
+    el.querySelector('#dq').textContent = (mode === 'sv' ? iv(num(qn.value)) + ' ' + sv.n + ' • ' : '') + f1(g) + ' ' + f.unit;
+    el.querySelector('#dmac').innerHTML = `<div class="dring">${r.svg}<div class="mid"><b class="num">${f0(v.kcal)}</b><span>kcal</span></div></div>`
+      + [['pro', 'Chất đạm', v.p], ['carb', 'Đường bột', v.c], ['fat', 'Chất béo', v.f]].map(([k, n, x], i) => `<div class="dcol"><span class="pct c-${k}">${r.pct[i]}%</span><b class="num">${f1(x)} g</b><span class="lbl">${ICON[k]} ${n}</span></div>`).join('');
+    if (open) el.querySelector('#ntab').innerHTML = nutriTable(v);
+  };
   qn.addEventListener('input', upd);
-  qm.addEventListener('change', () => { const g = grams(); mode = qm.value; qn.value = f1(mode === 'sv' ? g / sv.g : g); upd(); });
-  el.querySelectorAll('[data-meal2]').forEach(b => b.addEventListener('click', () => { meal = b.dataset.k; el.querySelectorAll('[data-meal2]').forEach(x => x.classList.toggle('on', x === b)); }));
-  el.querySelector('#favb').addEventListener('click', e => { S.foods.fav = isFav() ? S.foods.fav.filter(x => x !== f.id) : [f.id, ...S.foods.fav]; e.currentTarget.classList.toggle('on', isFav()); save('foods'); });
+  qm.addEventListener('change', () => { const g = grams(); mode = qm.value; qn.value = iv(mode === 'sv' ? g / sv.g : g); upd(); });
+  el.querySelector('#ntg').addEventListener('click', e => { open = !open; el.querySelector('#ntab').hidden = !open; e.currentTarget.setAttribute('aria-expanded', open); e.currentTarget.classList.toggle('open', open); upd(); });
+  el.querySelector('#favb')?.addEventListener('click', e => { S.foods.fav = isFav() ? S.foods.fav.filter(x => x !== f.id) : [f.id, ...S.foods.fav]; e.currentTarget.classList.toggle('on', isFav()); save('foods'); toast(isFav() ? 'Đã thêm vào Yêu thích' : 'Đã bỏ khỏi Yêu thích'); });
   el.querySelector('#ok').addEventListener('click', () => {
     const g = grams(); if (g <= 0) { toast('Nhập số lượng lớn hơn 0'); return; }
-    addEntry(f, g, mode === 'sv' ? f1(num(qn.value)) + ' ' + sv.n : '', meal, entry?.id);
+    addEntry(f, g, mode === 'sv' ? iv(num(qn.value)) + ' ' + sv.n : '', +el.querySelector('#hh').value, entry?.id);
     closeSheet(); render(); toast(entry ? 'Đã cập nhật' : 'Đã thêm ' + f.name);
   });
   el.querySelector('#del')?.addEventListener('click', () => { const d = dayW(SEL); d.entries = d.entries.filter(x => x.id !== entry.id); save('d-' + SEL); closeSheet(); render(); toast('Đã xóa món'); });
@@ -399,9 +470,12 @@ function foodForm(f) {
   const el = sheet(`${hd(f ? 'Sửa thực phẩm' : 'Tạo thực phẩm')}
     <div class="f"><label for="fn">Tên thực phẩm</label><input id="fn" value="${esc(e.name)}" placeholder="Ví dụ: Bánh mì đen"></div>
     <div class="f"><label>Giá trị dinh dưỡng trên 100</label><div class="seg">${['g', 'ml'].map(u => `<button class="pill ${e.unit === u ? 'on' : ''}" data-u="${u}">100 ${u}</button>`).join('')}</div></div>
-    <div class="grid4" style="margin-top:12px">${[['fk', 'Calo', e.kcal], ['fp', 'Đạm', e.p], ['fc', 'Bột', e.c], ['ff', 'Béo', e.f]].map(([id, n, v]) => `<div class="f" style="margin:0"><label for="${id}">${n}</label><input id="${id}" inputmode="decimal" value="${v === '' ? '' : f1(v)}"></div>`).join('')}</div>
+    <div class="grid4" style="margin-top:12px">${[['fk', 'Calo', e.kcal], ['fp', 'Đạm', e.p], ['fc', 'Bột', e.c], ['ff', 'Béo', e.f]].map(([id, n, v]) => `<div class="f" style="margin:0"><label for="${id}">${n}</label><input id="${id}" inputmode="decimal" value="${v === '' ? '' : iv(v)}"></div>`).join('')}</div>
     <div class="small mute" id="khint" style="margin-top:6px"></div>
-    <div class="f"><label>Khẩu phần thường dùng (không bắt buộc)</label><div class="grid2"><input id="sn" placeholder="Ví dụ: Lát, Quả, Chén" value="${esc(e.sv?.n || '')}"><input id="sg" inputmode="decimal" placeholder="Bao nhiêu g/ml" value="${e.sv ? f1(e.sv.g) : ''}"></div></div>
+    <div class="f"><label>Khẩu phần thường dùng (không bắt buộc)</label><div class="grid2"><input id="sn" placeholder="Ví dụ: Lát, Quả, Chén" value="${esc(e.sv?.n || '')}"><input id="sg" inputmode="decimal" placeholder="Bao nhiêu g/ml" value="${e.sv ? iv(e.sv.g) : ''}"></div></div>
+    <details class="more" ${e.m && Object.keys(e.m).length ? 'open' : ''}><summary>Chất xơ, đường, vitamin, khoáng chất (không bắt buộc)</summary>
+      <div class="grid2">${MICRO.map(([id, n, u]) => `<div class="f" style="margin-top:8px"><label for="m-${id}">${n} (${u})</label><input id="m-${id}" inputmode="decimal" value="${e.m?.[id] != null ? iv(e.m[id]) : ''}"></div>`).join('')}</div>
+    </details>
     <div class="note">Đọc số liệu trên nhãn sản phẩm hoặc bảng thành phần dinh dưỡng. Bỏ trống Calo thì app tự tính từ đạm, bột, béo.</div>
     <div class="row" style="margin-top:16px">${f ? '<button class="btn danger" id="del">Xóa</button>' : ''}<button class="btn grow" id="ok">${f ? 'Lưu' : 'Tạo thực phẩm'}</button></div>`);
   let unit = e.unit;
@@ -413,9 +487,10 @@ function foodForm(f) {
     const p = num(el.querySelector('#fp').value), c = num(el.querySelector('#fc').value), ff = num(el.querySelector('#ff').value);
     const kcal = el.querySelector('#fk').value.trim() ? num(el.querySelector('#fk').value) : 4 * p + 4 * c + 9 * ff;
     const sn = el.querySelector('#sn').value.trim(), sg = num(el.querySelector('#sg').value);
-    const obj = { id: f?.id || uid(), name, unit, kcal, p, c, f: ff, sv: sn && sg > 0 ? { n: sn, g: sg } : null, type: 'food' };
+    const m = {}; for (const [id] of MICRO) { const raw = el.querySelector('#m-' + id).value.trim(); if (raw !== '') m[id] = num(raw); }
+    const obj = { id: f?.id || uid(), name, unit, kcal, p, c, f: ff, m, sv: sn && sg > 0 ? { n: sn, g: sg } : null, type: 'food' };
     if (f) S.foods.items = S.foods.items.map(x => x.id === f.id ? obj : x); else S.foods.items.push(obj);
-    save('foods'); toast(f ? 'Đã lưu' : 'Đã tạo ' + name); qtySheet(obj);
+    save('foods'); toast(f ? 'Đã lưu' : 'Đã tạo ' + name); detailSheet(obj);
   });
   el.querySelector('#del')?.addEventListener('click', () => delFood(f));
 }
@@ -431,14 +506,14 @@ function recipeForm(r) {
     <div class="f"><label>Nguyên liệu</label><div class="search"><input id="rq" placeholder="Tìm trong thư viện để thêm…" autocomplete="off"></div><div id="rhits"></div></div>
     <div id="ings" style="margin-top:8px"></div>
     <div class="grid2" style="margin-top:4px">
-      <div class="f"><label for="rs">Chia thành mấy khẩu phần</label><input id="rs" inputmode="decimal" value="${f1(servings)}"></div>
-      <div class="f"><label for="rw">Khối lượng sau nấu (g)</label><input id="rw" inputmode="decimal" placeholder="Tự tính" value="${cooked ? f1(cooked) : ''}"></div>
+      <div class="f"><label for="rs">Chia thành mấy khẩu phần</label><input id="rs" inputmode="decimal" value="${iv(servings)}"></div>
+      <div class="f"><label for="rw">Khối lượng sau nấu (g)</label><input id="rw" inputmode="decimal" placeholder="Tự tính" value="${cooked ? iv(cooked) : ''}"></div>
     </div>
     <div class="preview" id="rpv"></div><div class="small mute" style="margin-top:6px;text-align:center">Cho 1 khẩu phần</div>
     <div class="row" style="margin-top:16px">${r ? '<button class="btn danger" id="del">Xóa</button>' : ''}<button class="btn grow" id="ok">${r ? 'Lưu công thức' : 'Tạo công thức'}</button></div>`);
-  const sum = () => ings.reduce((a, i) => { const f = food(i.id); if (!f) return a; const v = per(f, i.g); a.kcal += v.kcal; a.p += v.p; a.c += v.c; a.f += v.f; a.g += i.g; return a; }, { kcal: 0, p: 0, c: 0, f: 0, g: 0 });
+  const sum = () => ings.reduce((a, i) => { const f = food(i.id); if (!f) return a; const v = per(f, i.g); a.kcal += v.kcal; a.p += v.p; a.c += v.c; a.f += v.f; a.g += i.g; for (const k in v.m) a.m[k] = (a.m[k] || 0) + v.m[k]; return a; }, { kcal: 0, p: 0, c: 0, f: 0, g: 0, m: {} });
   const paint = () => {
-    el.querySelector('#ings').innerHTML = ings.length ? ings.map((i, k) => { const f = food(i.id); return `<div class="ing"><div class="grow"><div class="nm">${esc(f?.name || 'Đã xóa')}</div><div class="small mute">${f ? f0(per(f, i.g).kcal) + ' kcal' : ''}</div></div><input inputmode="decimal" data-k="${k}" value="${f1(i.g)}" aria-label="Số ${esc(f?.unit || 'g')}"><span class="small mute">${esc(f?.unit || 'g')}</span><button class="icon" data-rm="${k}" aria-label="Bỏ" style="width:36px;height:36px">${ICON.close}</button></div>`; }).join('') : '<div class="small mute">Chưa có nguyên liệu.</div>';
+    el.querySelector('#ings').innerHTML = ings.length ? ings.map((i, k) => { const f = food(i.id); return `<div class="ing"><div class="grow"><div class="nm">${esc(f?.name || 'Đã xóa')}</div><div class="small mute">${f ? f0(per(f, i.g).kcal) + ' kcal' : ''}</div></div><input inputmode="decimal" data-k="${k}" value="${iv(i.g)}" aria-label="Số ${esc(f?.unit || 'g')}"><span class="small mute">${esc(f?.unit || 'g')}</span><button class="icon" data-rm="${k}" aria-label="Bỏ" style="width:36px;height:36px">${ICON.close}</button></div>`; }).join('') : '<div class="small mute">Chưa có nguyên liệu.</div>';
     el.querySelectorAll('.ing input').forEach(i => i.addEventListener('input', () => { ings[i.dataset.k].g = num(i.value); totals2(); }));
     el.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => { ings.splice(+b.dataset.rm, 1); paint(); }));
     totals2();
@@ -458,15 +533,15 @@ function recipeForm(r) {
     const t = sum(); servings = num(el.querySelector('#rs').value) || 1; cooked = num(el.querySelector('#rw').value);
     const W = cooked > 0 ? cooked : t.g; if (W <= 0) { toast('Khối lượng nguyên liệu phải lớn hơn 0'); return; }
     const obj = { id: r?.id || uid(), name, unit: 'g', type: 'recipe', ing: ings, servings, cooked,
-      kcal: t.kcal / W * 100, p: t.p / W * 100, c: t.c / W * 100, f: t.f / W * 100, sv: { n: 'Khẩu phần', g: W / servings } };
+      kcal: t.kcal / W * 100, p: t.p / W * 100, c: t.c / W * 100, f: t.f / W * 100, m: Object.fromEntries(Object.entries(t.m).map(([k, x]) => [k, x / W * 100])), sv: { n: 'Khẩu phần', g: W / servings } };
     if (r) S.foods.items = S.foods.items.map(x => x.id === r.id ? obj : x); else S.foods.items.push(obj);
-    save('foods'); toast(r ? 'Đã lưu công thức' : 'Đã tạo ' + name); qtySheet(obj);
+    save('foods'); toast(r ? 'Đã lưu công thức' : 'Đã tạo ' + name); detailSheet(obj);
   });
   el.querySelector('#del')?.addEventListener('click', () => delFood(r));
   paint();
 }
 function numSheet(title, label, val, unit, onOk) {
-  const el = sheet(`${hd(title)}<div class="f"><label for="nv">${label}</label><input id="nv" inputmode="decimal" value="${val ? f1(val) : ''}"></div>${unit || ''}<button class="btn wide" id="ok" style="margin-top:16px">Lưu</button>`);
+  const el = sheet(`${hd(title)}<div class="f"><label for="nv">${label}</label><input id="nv" inputmode="decimal" value="${val ? iv(val) : ''}"></div>${unit || ''}<button class="btn wide" id="ok" style="margin-top:16px">Lưu</button>`);
   const i = el.querySelector('#nv'); setTimeout(() => i.focus(), 50);
   el.querySelector('#ok').addEventListener('click', () => { if (onOk(num(i.value), el) !== false) { closeSheet(); render(); } });
   i.addEventListener('keydown', e => { if (e.key === 'Enter') el.querySelector('#ok').click(); });
@@ -489,7 +564,7 @@ function exSheet() {
 function weightSheet() {
   const el = sheet(`${hd('Cập nhật cân nặng')}
     <div class="grid2"><div class="f"><label for="wd">Ngày</label><input id="wd" type="date" value="${today()}" max="${today()}"></div>
-    <div class="f"><label for="wk">Cân nặng (kg)</label><input id="wk" inputmode="decimal" value="${f1(curW())}"></div></div>
+    <div class="f"><label for="wk">Cân nặng (kg)</label><input id="wk" inputmode="decimal" value="${iv(curW())}"></div></div>
     <button class="btn wide" id="ok" style="margin-top:16px">Lưu</button>
     ${S.weights.list.length ? `<h3 style="margin-top:22px">Lịch sử</h3>${S.weights.list.slice(-10).reverse().map(w => `<div class="item"><div class="grow num">${parseYmd(w.date).toLocaleDateString('vi-VN')}</div><b class="num">${f1(w.kg)} kg</b><button class="icon" data-rmw="${w.date}" aria-label="Xóa">${ICON.close}</button></div>`).join('')}` : ''}`);
   el.querySelector('#ok').addEventListener('click', () => {
@@ -566,7 +641,7 @@ function profileForm(first) {
     ${first ? '<p class="mute small" style="margin-top:0">App dùng các thông số này để tính calo và macro mỗi ngày cho riêng anh/chị. Sửa lại bất cứ lúc nào.</p>' : ''}
     <div class="f"><label>Giới tính</label><div class="seg">${[['nam', 'Nam'], ['nu', 'Nữ']].map(([k, n]) => `<button class="pill ${p.sex === k ? 'on' : ''}" data-sex="${k}">${n}</button>`).join('')}</div></div>
     <div class="grid2"><div class="f"><label for="pa">Tuổi</label><input id="pa" inputmode="numeric" value="${p.age}"></div><div class="f"><label for="ph">Chiều cao (cm)</label><input id="ph" inputmode="decimal" value="${p.h}"></div></div>
-    <div class="grid2"><div class="f"><label for="pw">Cân nặng hiện tại (kg)</label><input id="pw" inputmode="decimal" value="${S.profile ? f1(curW()) : ''}"></div><div class="f"><label for="pt">Cân nặng mục tiêu (kg)</label><input id="pt" inputmode="decimal" value="${p.target ? f1(p.target) : ''}" placeholder="Không bắt buộc"></div></div>
+    <div class="grid2"><div class="f"><label for="pw">Cân nặng hiện tại (kg)</label><input id="pw" inputmode="decimal" value="${S.profile ? iv(curW()) : ''}"></div><div class="f"><label for="pt">Cân nặng mục tiêu (kg)</label><input id="pt" inputmode="decimal" value="${p.target ? iv(p.target) : ''}" placeholder="Không bắt buộc"></div></div>
     <div class="f"><label for="pact">Mức vận động</label><select id="pact">${ACTS.map(([v, n]) => `<option value="${v}" ${v === p.act ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
     <div class="f"><label>Mục tiêu</label><div class="seg">${Object.entries(GOALS).map(([k, n]) => `<button class="pill ${p.goal === k ? 'on' : ''}" data-goal="${k}">${n}</button>`).join('')}</div></div>
     <div class="preview" id="tpv"></div>
@@ -630,20 +705,19 @@ $('#demo-login').addEventListener('click', () => { lsSet(MODE_KEY, 'demo'); MODE
 
 document.addEventListener('click', e => {
   const go = e.target.closest('[data-go]');
-  if (go) { closeSheet(); VIEW = go.dataset.go; render(); scrollTo(0, 0); return; }
+  if (go) { closeSheet(); VIEW = go.dataset.go; LOGSCROLL = true; scrollTo(0, 0); render(); return; }
   const a = e.target.closest('[data-act]'); if (!a) return;
   const act = a.dataset.act;
   if (act === 'close') closeSheet();
-  else if (act === 'add') addSheet(a.dataset.meal);
+  else if (act === 'add') addSheet(a.dataset.h);
   else if (act === 'newfood') foodForm();
   else if (act === 'recipe') recipeForm();
   else if (act === 'sel') { SEL = a.dataset.d; render(); }
-  else if (act === 'shift') { SEL = addDays(SEL, +a.dataset.v); render(); }
-  else if (act === 'meal') { ADD.meal = a.dataset.k; document.querySelectorAll('#mealseg .pill').forEach(x => x.classList.toggle('on', x === a)); }
+  else if (act === 'shift') { SEL = addDays(SEL, +a.dataset.v); LOGSCROLL = true; render(); }
   else if (act === 'tab') { ADD.tab = a.dataset.k; document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === a)); foodList(); }
-  else if (act === 'pick') qtySheet(food(a.dataset.id));
-  else if (act === 'quick') { const f = food(a.dataset.id); addEntry(f, f.sv ? f.sv.g : 100, f.sv ? '1 ' + f.sv.n : '', ADD.meal); closeSheet(); render(); toast('Đã thêm ' + f.name); }
-  else if (act === 'editentry') { const en = day(SEL).entries.find(x => x.id === a.dataset.id); const f = food(en.foodId) || { id: en.foodId, name: en.name, unit: en.unit || 'g', type: 'food', sv: null, kcal: en.kcal / en.g * 100, p: en.p / en.g * 100, c: en.c / en.g * 100, f: en.f / en.g * 100 }; qtySheet(f, en); }
+  else if (act === 'pick') detailSheet(food(a.dataset.id));
+  else if (act === 'quick') { const f = food(a.dataset.id); addEntry(f, f.sv ? f.sv.g : 100, f.sv ? '1 ' + f.sv.n : '', ADD.h); closeSheet(); render(); toast('Đã thêm ' + f.name); }
+  else if (act === 'editentry') { const en = day(SEL).entries.find(x => x.id === a.dataset.id); if (!en) return; const k = 100 / (en.g || 1); const f = food(en.foodId) || { id: en.foodId, name: en.name, unit: en.unit || 'g', type: 'food', sv: null, kcal: en.kcal * k, p: en.p * k, c: en.c * k, f: en.f * k, m: Object.fromEntries(Object.entries(en.m || {}).map(([x, y]) => [x, y * k])) }; detailSheet(f, en); }
   else if (act === 'water') { const d = dayW(SEL); d.water = Math.max(0, d.water + +a.dataset.v); save('d-' + SEL); render(); }
   else if (act === 'steps') numSheet('Bước chân', 'Số bước hôm nay', day(SEL).steps, '<div class="note">Xem số bước trong app Sức khỏe hoặc đồng hồ rồi nhập vào đây.</div>', v => { dayW(SEL).steps = Math.round(v); save('d-' + SEL); });
   else if (act === 'ex') exSheet();
