@@ -762,8 +762,6 @@ function suggestions(t, g) {
   if ((t.m.sug || 0) > RDA.sug) out.push(['Đường', `Dư ${f0(t.m.sug - RDA.sug)} g`]);
   if ((t.m.salt || 0) > RDA.salt) out.push(['Muối', `Dư ${f1(t.m.salt - RDA.salt)} g`]);
   if ((t.m.chol || 0) > RDA.chol) out.push(['Cholesterol', `Dư ${f0(t.m.chol - RDA.chol)} mg`]);
-  const w = waterGoal(), wd = day(RV.d).water;
-  if (wd < w * 0.7) out.push(['Nước', `Thiếu ${f0(w - wd)} ml`]);
   return out.length ? out : [['Hôm nay', 'Đã đạt mục tiêu']];
 }
 function dayReport() {
