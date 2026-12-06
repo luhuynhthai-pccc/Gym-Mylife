@@ -200,13 +200,16 @@ const CAT_W = [
 ,
   { name: 'Cơm đùi gà góc tư nướng + ốp la (ước tính)', unit: 'g', kcal: 187.5361, p: 11.1567, c: 22.0693, f: 5.8096, sv: { n: 'Phần', g: 468.07 }, cat: 'dish', src: 'T',
     m: { fib: 0.1709, sug: 0.0427, chol: 67.2549, salt: 0.5127, vA: 25.4235, vB1: 0.0641, vB12: 0.1068, vB2: 0.1068, vB5: 0.4487, vB6: 0.1282, vC: 0.0641, vD: 0.2991, vE: 0.0855, vH: 0.8332, vK: 0.9187, vPP: 1.4955, bca: 0.4914, ca: 15.1046, cu: 0.079, fol: 3.2474, fe: 0.7478, mgm: 8.1398, mn: 0.2564, p: 83.2354, kal: 140.1713, se: 13.6304, zn: 0.9614 } }
+,
+  { name: 'Thịt ức gà xào sả ớt', unit: 'g', kcal: 177.2666, p: 25.8457, c: 4.8714, f: 6.2246, sv: { n: 'Phần', g: 150 }, cat: 'dish',
+    m: { fib: 0.2706, sug: 1.3532, chol: 79.0257, salt: 2.571, vA: 0.2706, vB1: 0.0, vB12: 0.0, vB2: 0.0, vB5: 0.0, vB6: 0.0, vC: 0.8119, vE: 0.0, vK: 0.0, vPP: 0.1353, bca: 0.406, ca: 11.3667, cu: 0.0659, fol: 6.2246, fe: 0.6766, mgm: 38.7009, mn: 0.406, p: 242.8958, kal: 409.0663, se: 3.5183, zn: 0.8119 } }
 ];
 for (const w of CAT_W) CAT.unshift({ id: slugId(w.name), type: 'food', src: 'W', ...w });
 /* Ảnh món (cắt từ app Wao, lưu trong thư mục img/) — gắn theo tên món */
 const CAT_IMG = {
   'Củ khoai lang, ruột vàng, luộc': 'khoai', 'Quả ổi ruột trắng (nguyên trái)': 'oi', 'Bắp cải trắng': 'bapcai',
   'Phở gà': 'pho', 'Cơm gà Hội An': 'com', 'Sữa chua vị tự nhiên TH True Yogurt': 'th',
-  'Nước tăng lực hương dâu Sting (Sting)': 'sting', 'Cà phê sữa đá': 'ca-phe-sua-da', 'Trứng gà công nghiệp, ốp la': 'trung-op-la', 'Cơm gà nướng + ốp la': 'com-ga-nuong-op-la', 'Cơm đùi gà góc tư nướng + ốp la (ước tính)': 'com-ga-nuong-op-la'
+  'Nước tăng lực hương dâu Sting (Sting)': 'sting', 'Cà phê sữa đá': 'ca-phe-sua-da', 'Thịt ức gà xào sả ớt': 'uc-ga-xao-sa-ot', 'Trứng gà công nghiệp, ốp la': 'trung-op-la', 'Cơm gà nướng + ốp la': 'com-ga-nuong-op-la', 'Cơm đùi gà góc tư nướng + ốp la (ước tính)': 'com-ga-nuong-op-la'
 };
 for (const x of CAT) if (CAT_IMG[x.name]) x.img = 'img/' + CAT_IMG[x.name] + '.jpg';
 const CATMAP = Object.fromEntries(CAT.map(x => [x.id, x]));
