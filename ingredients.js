@@ -1,0 +1,165 @@
+/* Kho nguyên liệu có sẵn. Số liệu trên 100 g (hoặc 100 ml), CHỈ ĐỂ THAM KHẢO.
+   Nguồn: W = đối chiếu ảnh app Wao (Viện Dinh dưỡng VN / nhãn hãng) · V = bảng thành phần thực phẩm VN ·
+   U = USDA FoodData Central · T = trung bình ước tính (sản phẩm đóng gói khác nhau theo hãng: hãy sửa theo nhãn).
+   Cột: tên | đơn vị | kcal | đạm | bột | béo | xơ | đường | muối(g) | cholesterol(mg) | tên khẩu phần | g khẩu phần | nguồn */
+const CAT_GROUPS = [
+  ['meat', 'Thịt, cá, trứng'], ['dairy', 'Sữa & chế phẩm'], ['carb', 'Tinh bột & đậu'], ['veg', 'Rau củ'],
+  ['fruit', 'Trái cây'], ['fat', 'Dầu mỡ & hạt'], ['sauce', 'Gia vị & nước chấm'], ['drink', 'Đồ uống & đường'], ['supp', 'Bổ sung']
+];
+const CAT_RAW = {
+  meat: `Ức gà có da, sống|g|134|22.9|0|4.7|||||||W
+Ức gà không da, sống|g|106|22.5|0|1.9|||||||W
+Ức gà có da, luộc|g|186|31.8|0|6.5|||||||W
+Ức gà không da, luộc|g|151|32|0|2.7|||||||W
+Đùi gà có da, sống|g|211|16.4|0|15.5||||||||U
+Đùi gà không da, sống|g|121|19.7|0|4.1||||||||U
+Cánh gà, sống|g|203|17.5|0|14.3||||||||U
+Thịt heo nạc thăn, sống|g|139|19|0|7|||||||V
+Thịt heo ba chỉ, sống|g|260|16.5|0|21.5|||||||V
+Thịt heo xay, sống|g|263|17|0|21|||||||U
+Giò lụa|g|136|21.5|0|5.5|||||||V
+Thịt bò nạc, sống|g|118|21|0|3.8|||||||V
+Thăn bò, sống|g|136|21.5|0|5|||||||U
+Thịt bò xay (90% nạc), sống|g|176|20|0|10|||||||U
+Trứng gà, sống|g|143|12.6|0.7|9.5|0|0.4|0.4|372|Quả (bỏ vỏ)|50|U
+Trứng gà luộc|g|155|12.6|1.1|10.6|0|1.1|0.3|373|Quả (bỏ vỏ)|50|U
+Lòng trắng trứng gà|g|52|10.9|0.7|0.2|0|0.7|0.4|0|Lòng trắng 1 quả|33|U
+Lòng đỏ trứng gà|g|322|15.9|3.6|26.5|0|0.6|0.1|1085|Lòng đỏ 1 quả|17|U
+Trứng vịt, sống|g|185|12.8|1.4|13.8|0|1.4|0.4|884|Quả (bỏ vỏ)|65|U
+Trứng cút|g|158|13|0.4|11.1|0|0.4|0.3|844|Quả (bỏ vỏ)|9|U
+Cá hồi, sống|g|208|20.4|0|13.4||||55|||U
+Cá hồi, chín|g|206|22.1|0|12.4||||63|||U
+Cá basa / cá tra phi lê, sống|g|95|16.4|0|2.8||||58|||U
+Cá thu, sống|g|205|18.6|0|13.9||||70|||U
+Cá ngừ, sống|g|109|24.4|0|0.5||||45|||U
+Cá lóc, sống|g|97|18.2|0|2.7|||||||V
+Cá diêu hồng / rô phi, sống|g|96|20.1|0|1.7||||50|||U
+Tôm, sống|g|85|20.1|0.2|0.5||0|0.2|161|||U
+Mực, sống|g|92|15.6|3.1|1.4||||233|||U
+Đậu hũ trắng|g|76|8.1|1.9|4.8|0.3|0.6|0|0|Miếng|85|U`,
+  dairy: `Sữa tươi không đường|ml|61|3.2|4.8|3.3|0|4.8|0.1|10|Hộp|180|U
+Sữa tươi tách béo|ml|34|3.4|5|0.1|0|5|0.1|2|Hộp|180|U
+Sữa tươi có đường|ml|75|3|10|3|0|9.5|0.1||Hộp|180|T
+Sữa đặc có đường|g|321|7.9|54.4|8.7|0|54.4|0.3|34|Muỗng canh|20|U
+Kem tươi (whipping cream)|g|340|2.1|2.8|36.1|0|2.9|0.1|137|Muỗng canh|15|U
+Sữa chua có đường|g|98|3.2|15|2.8|0|14|0.1||Hộp|100|T
+Sữa chua Hy Lạp không đường|g|59|10.2|3.6|0.4|0|3.2|0.1|5|Hũ|170|U
+Phô mai Cheddar|g|403|24.9|1.3|33.1|0|0.5|1.6|105|Lát|28|U
+Phô mai Mozzarella|g|280|27.5|3.1|17.1|0|1|1.5|54|Lát|28|U
+Sữa đậu nành không đường|ml|33|2.8|1.2|1.6|0.4|0.4|0.1|0|Hộp|200|U
+Sữa hạnh nhân không đường|ml|15|0.6|0.6|1.2|0.2|0|0.2|0|Hộp|200|U`,
+  carb: `Cơm trắng|g|130|2.7|28.2|0.3|0.4|0.1|0|0|Chén|150|U
+Gạo tẻ, sống|g|344|7.9|76.2|1|0.4|||||||V
+Gạo lứt, sống|g|370|7.9|77.2|2.9|3.5|0.9||||||U
+Cơm gạo lứt|g|123|2.7|25.6|1|1.6|0.2|0|0|Chén|150|U
+Bún tươi|g|110|1.7|25.7|0|0.9|||||||V
+Bánh phở tươi|g|141|3.2|32|0.2|||||||V
+Mì Ý khô|g|371|13|74.7|1.5|3.2|2.7|0|0|||U
+Mì Ý luộc|g|158|5.8|30.9|0.9|1.8|0.6|0|0|||U
+Yến mạch|g|379|13.2|67.7|6.5|10.1|1.1|0|0|Chén nhỏ|40|U
+Khoai lang, sống|g|86|1.6|20.1|0.1|3|4.2|0.1|0|||U
+Khoai lang luộc|g|76|1.4|17.7|0.1|2.5|5.7|0.1|0|Củ vừa|150|U
+Khoai tây, sống|g|77|2|17.5|0.1|2.2|0.8|0|0|||U
+Khoai tây luộc|g|87|1.9|20.1|0.1|1.8|0.9|0|0|Củ vừa|150|U
+Khoai môn, sống|g|112|1.5|26.5|0.2|4.1|0.5|0|0|||U
+Bắp (ngô) luộc|g|96|3.4|21|1.5|2.4|4.5|0|0|Trái vừa|120|U
+Bánh mì trắng|g|266|8.9|49.4|3.3|2.7|5|1.2|0|Ổ nhỏ|80|U
+Bánh mì nguyên cám|g|247|13|41|3.4|6.8|6|1.1|0|Lát|30|U
+Bột mì|g|364|10.3|76.3|1|2.7|0.3|0|0|||U
+Bột bắp (tinh bột bắp)|g|381|0.3|91.3|0.1|0.9|0|0|0|Muỗng canh|8|U
+Đậu xanh, sống|g|347|23.9|62.6|1.2|16.3|6.6|0|0|||U
+Đậu đen, luộc|g|132|8.9|23.7|0.5|8.7|0.3|0|0|||U
+Đậu nành, luộc|g|173|16.6|9.9|9|6|3|0|0|||U
+Đậu lăng, luộc|g|116|9|20.1|0.4|7.9|1.8|0|0|||U
+Đậu gà, luộc|g|164|8.9|27.4|2.6|7.6|4.8|0|0|||U`,
+  veg: `Bông cải xanh, sống|g|34|2.8|6.6|0.4|2.6|1.7|0.1|0|||U
+Bông cải xanh luộc|g|35|2.4|7.2|0.4|3.3|1.4|0.1|0|||U
+Cà rốt|g|41|0.9|9.6|0.2|2.8|4.7|0.2|0|Củ vừa|60|U
+Cà chua|g|18|0.9|3.9|0.2|1.2|2.6|0|0|Quả vừa|120|U
+Dưa leo|g|15|0.7|3.6|0.1|0.5|1.7|0|0|Quả vừa|200|U
+Cải thìa|g|13|1.5|2.2|0.2|1|1.2|0.1|0|||U
+Rau muống|g|19|2.6|3.1|0.2|2.1|||||||V
+Cải bó xôi (rau chân vịt)|g|23|2.9|3.6|0.4|2.2|0.4|0.2|0|||U
+Xà lách|g|15|1.4|2.9|0.2|1.3|0.8|0|0|||U
+Bắp cải|g|25|1.3|5.8|0.1|2.5|3.2|0|0|||U
+Cà tím|g|25|1|5.9|0.2|3|3.5|0|0|||U
+Bí đỏ|g|26|1|6.5|0.1|0.5|2.8|0|0|||U
+Bí xanh (bí đao)|g|13|0.4|3|0.2|0.5|||||||V
+Nấm mỡ|g|22|3.1|3.3|0.3|1|2|0|0|||U
+Hành tây|g|40|1.1|9.3|0.1|1.7|4.2|0|0|Củ vừa|110|U
+Hành lá|g|32|1.8|7.3|0.2|2.6|2.3|0|0|||U
+Tỏi|g|149|6.4|33.1|0.5|2.1|1|0.1|0|Tép|3|U
+Gừng|g|80|1.8|17.8|0.8|2|1.7|0|0|||U
+Sả|g|99|1.8|25.3|0.5|||||||U
+Ớt tươi|g|40|1.9|8.8|0.4|1.5|5.3|0|0|Trái|10|U
+Ớt chuông|g|26|1|6|0.3|2.1|4.2|0|0|Trái vừa|150|U
+Đậu cô ve|g|31|1.8|7|0.2|2.7|3.3|0|0|||U
+Măng tây|g|20|2.2|3.9|0.1|2.1|1.9|0|0|||U
+Củ cải trắng|g|18|0.6|4.1|0.1|1.6|2.5|0.1|0|||U
+Giá đỗ|g|30|3|5.9|0.2|1.8|4.1|0|0|||U`,
+  fruit: `Chuối|g|89|1.1|22.8|0.3|2.6|12.2|0|0|Quả vừa|118|U
+Táo|g|52|0.3|13.8|0.2|2.4|10.4|0|0|Quả vừa|180|U
+Cam|g|47|0.9|11.8|0.1|2.4|9.4|0|0|Quả vừa|130|U
+Xoài chín|g|60|0.8|15|0.4|1.6|13.7|0|0|Quả vừa|200|U
+Thanh long|g|50|1.1|11|0.4|3|8|0|0|Quả vừa|300|T
+Dưa hấu|g|30|0.6|7.6|0.2|0.4|6.2|0|0|Lát|280|U
+Đu đủ|g|43|0.5|10.8|0.3|1.7|7.8|0|0|||U
+Nho|g|69|0.7|18.1|0.2|0.9|15.5|0|0|Chùm nhỏ|90|U
+Dâu tây|g|32|0.7|7.7|0.3|2|4.9|0|0|Quả|12|U
+Ổi|g|68|2.6|14.3|1|5.4|8.9|0|0|Quả vừa|120|U
+Bơ|g|160|2|8.5|14.7|6.7|0.7|0|0|Quả vừa|150|U
+Thơm (dứa)|g|50|0.5|13.1|0.1|1.4|9.9|0|0|||U
+Kiwi|g|61|1.1|14.7|0.5|3|9|0|0|Quả|75|U
+Sầu riêng|g|147|1.5|27.1|5.3|3.8|||||||U
+Mít|g|95|1.7|23.3|0.6|1.5|19.1|0|0|||U`,
+  fat: `Dầu ăn (dầu thực vật)|g|884|0|0|100|0|0|0|0|Muỗng canh|14|U
+Dầu ô liu|g|884|0|0|100|0|0|0|0|Muỗng canh|14|U
+Dầu dừa|g|862|0|0|100|0|0|0|0|Muỗng canh|14|U
+Bơ (butter)|g|717|0.9|0.1|81.1|0|0.1|0.1|215|Muỗng canh|14|U
+Mỡ heo|g|902|0|0|100|0|0|0|95|Muỗng canh|13|U
+Hạnh nhân|g|579|21.2|21.6|49.9|12.5|4.4|0|0|Nắm nhỏ|28|U
+Hạt điều|g|553|18.2|30.2|43.9|3.3|5.9|0|0|Nắm nhỏ|28|U
+Đậu phộng rang|g|585|23.7|21.5|49.7|8|4.2|0|0|Nắm nhỏ|28|U
+Bơ đậu phộng|g|588|25|20|50|6|9|1.5|0|Muỗng canh|16|U
+Hạt chia|g|486|16.5|42.1|30.7|34.4|0|0|0|Muỗng canh|12|U
+Óc chó|g|654|15.2|13.7|65.2|6.7|2.6|0|0|Nắm nhỏ|28|U
+Mè (vừng)|g|573|17.7|23.4|49.7|11.8|0.3|0|0|Muỗng canh|9|U
+Hạt hướng dương|g|584|20.8|20|51.5|8.6|2.6|0|0|Nắm nhỏ|28|U
+Nước cốt dừa|g|197|2|2.8|21.3|0|2.8|0|0|Muỗng canh|15|U`,
+  sauce: `Tương ớt Cholimex|g|98|0.9|22.8|0.3|||4.5||Muỗng canh|15|W
+Tương cà|g|101|1|25.8|0.1|0.3|21.3|2.3|0|Muỗng canh|17|U
+Nước mắm|ml|35|5.1|3.6|0.1|0|3.6|16|0|Muỗng canh|15|T
+Nước tương (xì dầu)|ml|53|8.1|4.9|0.6|0.8|0.4|13.7|0|Muỗng canh|15|U
+Dầu hào|g|51|1.4|11|0.3|0.2|||6.8||Muỗng canh|18|U
+Tương đen (hoisin)|g|220|3.3|44.1|3.4|2.8|||4||Muỗng canh|16|U
+Sốt mayonnaise|g|680|1|0.6|75|0|0.6|1.6|42|Muỗng canh|14|U
+Muối ăn|g|0|0|0|0|0|0|100|0|Muỗng cà phê|6|U
+Tiêu đen|g|251|10.4|64|3.3|25.3|0.6|0|0|Muỗng cà phê|2|U
+Ớt bột|g|282|13.5|49.7|14.3|34.8|7.2|0.1|0|Muỗng cà phê|3|U
+Giấm ăn|ml|18|0|0|0|0|0|0|0|Muỗng canh|15|U`,
+  drink: `Nước lọc|ml|0|0|0|0|0|0|0|0|Ly|250|U
+Đá viên|g|0|0|0|0|0|0|0|0|Viên|20|U
+Cà phê đen pha (không đường)|ml|2|0.2|0|0|0|0|0|0|Ly|200|U
+Trà không đường|ml|1|0|0.3|0|0|0|0|0|Ly|250|U
+Nước ngọt có ga|ml|42|0|10.6|0|0|10.6|0|0|Lon|330|U
+Nước cam vắt|ml|45|0.7|10.4|0.2|0.2|8.4|0|0|Ly|250|U
+Nước dừa|ml|19|0.7|3.7|0.2|1.1|2.6|0.1|0|Trái|300|U
+Bia|ml|43|0.5|3.6|0|0|0|0|0|Lon|330|U
+Đường cát trắng|g|387|0|100|0|0|100|0|0|Muỗng cà phê|4|U
+Mật ong|g|304|0.3|82.4|0|0.2|82.1|0|0|Muỗng cà phê|7|U`,
+  supp: `Whey protein (sửa theo nhãn)|g|400|80|8|5|0|4|0.5|||Muỗng|30|T
+Whey isolate (sửa theo nhãn)|g|370|90|2|1|0|1|0.5|||Muỗng|30|T
+Creatine monohydrate|g|0|0|0|0|0|0|0|0|Muỗng|5|T`
+};
+const slugId = s => 'c-' + s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const CAT = [];
+for (const [gid] of CAT_GROUPS) {
+  for (const line of CAT_RAW[gid].split('\n')) {
+    const a = line.split('|'), n = x => (x === undefined || x === '' ? undefined : +x);
+    const m = {};
+    [['fib', 6], ['sug', 7], ['salt', 8], ['chol', 9]].forEach(([k, i]) => { const v = n(a[i]); if (v !== undefined) m[k] = v; });
+    CAT.push({ id: slugId(a[0]), name: a[0], unit: a[1], kcal: +a[2], p: +a[3], c: +a[4], f: +a[5], m, sv: a[10] && +a[11] ? { n: a[10], g: +a[11] } : null, type: 'food', cat: gid, src: a[a.length - 1] });
+  }
+}
+const CATMAP = Object.fromEntries(CAT.map(x => [x.id, x]));
+const CAT_SRC = { W: 'Viện Dinh dưỡng VN / nhãn hãng (theo app Wao)', V: 'Bảng thành phần thực phẩm Việt Nam', U: 'USDA FoodData Central', T: 'Ước tính trung bình, hãy sửa theo nhãn' };

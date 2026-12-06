@@ -103,3 +103,7 @@ Số liệu thực phẩm có sẵn chỉ để tham khảo, tính trên 100 g h
 ## Dọn dẹp app cũ (không bắt buộc)
 
 App cũ "Sổ tập & ăn" đã được thay. Các bảng cũ (`profiles`, `docs`, `ai_usage`), bucket ảnh `photos` và hàm `ai-analyze` vẫn còn trong Supabase nhưng app mới không dùng. Muốn xóa hẳn thì vào Supabase xóa tay (Table Editor, Storage, Edge Functions). Dữ liệu cũ sẽ mất, nên chỉ xóa khi chắc chắn không cần.
+
+## Kho nguyên liệu có sẵn
+
+File `ingredients.js` chứa ~140 nguyên liệu phổ biến (thịt cá, sữa, tinh bột, rau củ, trái cây, dầu mỡ, gia vị, đồ uống, bổ sung), mỗi dòng ghi nguồn (USDA, bảng thành phần thực phẩm VN, ước tính). Số liệu chỉ để tham khảo. Bấm "Sửa thành bản của tôi" để chỉnh theo nhãn sản phẩm thực tế. Muốn thêm nguyên liệu mới cho tất cả mọi người, thêm một dòng vào `CAT_RAW`.

@@ -252,3 +252,9 @@ details.more input{background:var(--s2)}
 .stepper input{width:56px;text-align:center;border:0;background:none;font-size:18px;font-weight:700;outline:none}
 #ings .ing{border-top:1px solid var(--line)}
 .btn.danger.wide{background:none}
+.gchips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 6px;scrollbar-width:none}
+.gchips::-webkit-scrollbar{display:none}
+.gchips button{flex:none;background:var(--s2);color:var(--mute);border-radius:99px;padding:8px 14px;font-size:14px;font-weight:600;min-height:40px}
+.gchips button.on{background:var(--gold);color:#17120d}
+.vf{color:var(--ok);font-size:12px}
+.srcnote{color:var(--ok);font-size:13px;margin-top:6px}

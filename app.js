@@ -135,20 +135,6 @@ function totals(d) {
 }
 const exKcal = d => day(d).ex.reduce((a, x) => a + num(x.kcal), 0);
 
-/* Thực phẩm khởi đầu: số liệu tham khảo trên 100 g (hoặc 100 ml), người dùng sửa được */
-const STARTER = [
-  ['Cơm trắng', 'g', 130, 2.7, 28.2, 0.3, 'Chén', 150],
-  ['Ức gà (chín, không da)', 'g', 165, 31, 0, 3.6, '', 0],
-  ['Trứng gà', 'g', 143, 12.6, 0.7, 9.5, 'Quả (bỏ vỏ)', 50],
-  ['Khoai lang luộc', 'g', 76, 1.4, 17.7, 0.1, 'Củ vừa', 150],
-  ['Yến mạch', 'g', 379, 13.2, 67.7, 6.5, 'Chén nhỏ', 40],
-  ['Chuối', 'g', 89, 1.1, 22.8, 0.3, 'Quả vừa', 118],
-  ['Sữa tươi không đường', 'ml', 61, 3.2, 4.8, 3.3, 'Hộp', 180],
-  ['Bông cải xanh luộc', 'g', 35, 2.4, 7.2, 0.4, '', 0],
-  ['Cá hồi (chín)', 'g', 206, 22.1, 0, 12.4, '', 0],
-  ['Whey protein (sửa theo nhãn)', 'g', 400, 80, 8, 5, 'Muỗng', 30]
-].map(([name, unit, kcal, p, c, f, sv, sg]) => ({ id: uid(), name, unit, kcal, p, c, f, sv: sv ? { n: sv, g: sg } : null, type: 'food', starter: true }));
-
 /* ---------- 3. Tính mục tiêu ---------- */
 const GOALS = { cut: 'Giảm mỡ', recomp: 'Giảm mỡ, giữ cơ', keep: 'Giữ cân', bulk: 'Tăng cơ' };
 const ACTS = [[1.2, 'Ít vận động'], [1.375, 'Tập 1–3 buổi/tuần'], [1.55, 'Tập 3–5 buổi/tuần'], [1.725, 'Tập 6–7 buổi/tuần'], [1.9, 'Tập nặng + việc tay chân']];
@@ -201,7 +187,7 @@ async function boot() {
   S.weights = all.weights || { list: [] };
   S.days = {};
   for (const k in all) if (k.startsWith('d-')) S.days[k.slice(2)] = all[k];
-  if (!S.foods) { S.foods = { items: STARTER, fav: [], recent: [] }; save('foods'); }
+  if (!S.foods) { S.foods = { items: [], fav: [], recent: [] }; save('foods'); }
   if (!S.profile) return profileForm(true);
   render();
 }
@@ -371,21 +357,23 @@ function sheet(html, { lock, full } = {}) {
 }
 function closeSheet() { if (sheetClose) { sheetClose(); sheetClose = null; } }
 const hd = (title, lock) => `<div class="hd"><h2>${title}</h2>${lock ? '' : `<button class="icon" data-act="close" aria-label="Đóng">${ICON.close}</button>`}</div>`;
-const food = id => S.foods.items.find(x => x.id === id);
+const food = id => S.foods.items.find(x => x.id === id) || CATMAP[id];
+const allFoods = () => [...S.foods.items, ...CAT];
+const grpChips = (sel, act) => `<div class="gchips">${[['', 'Tất cả'], ...CAT_GROUPS].map(([k, n]) => `<button type="button" data-act="${act}" data-g="${k}" class="${k === sel ? 'on' : ''}">${n}</button>`).join('')}</div>`;
 const per = (f, g) => {
   const k = g / 100, m = {};
   for (const [id] of MICRO) if (f.m && f.m[id] != null) m[id] = f.m[id] * k;
   return { kcal: f.kcal * k, p: f.p * k, c: f.c * k, f: f.f * k, m };
 };
 
-let ADD = { h: 12, tab: 'recent', q: '' };
+let ADD = { h: 12, tab: 'recent', q: '', g: '' };
 function addSheet(h) {
-  ADD = { h: h != null && h !== '' ? +h : (SEL === today() ? hourNow() : 12), tab: S.foods.recent.length ? 'recent' : 'lib', q: '' };
+  ADD = { h: h != null && h !== '' ? +h : (SEL === today() ? hourNow() : 12), tab: S.foods.recent.length ? 'recent' : 'cat', q: '', g: '' };
   const el = sheet(`<div class="hd"><h2 class="grow">${SEL === today() ? 'Hôm nay' : esc(dateLabel(SEL))} • <select id="hsel" class="hsel" aria-label="Giờ ăn">${hourOpts(ADD.h)}</select></h2><button class="icon" data-act="close" aria-label="Đóng">${ICON.close}</button></div>
     <div class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Tìm thực phẩm…" autocomplete="off"></div>
-    <div class="tabs">${[['recent', 'Gần đây'], ['lib', 'Thư viện'], ['fav', 'Yêu thích']].map(([k, n]) => `<button data-act="tab" data-k="${k}" class="${k === ADD.tab ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <div class="tabs">${[['recent', 'Gần đây'], ['lib', 'Của tôi'], ['cat', 'Kho có sẵn'], ['fav', 'Yêu thích']].map(([k, n]) => `<button data-act="tab" data-k="${k}" class="${k === ADD.tab ? 'on' : ''}">${n}</button>`).join('')}</div>
     <div class="two" style="margin:12px 0 4px"><button class="btn ghost" data-act="newfood">+ Tạo thực phẩm</button><button class="btn ghost" data-act="recipe">+ Tạo công thức</button></div>
-    <div id="flist"></div>`);
+    <div id="fchips"></div><div id="flist"></div>`);
   el.querySelector('#hsel').addEventListener('change', e => { ADD.h = +e.target.value; });
   el.querySelector('#q').addEventListener('input', e => { ADD.q = e.target.value; foodList(); });
   foodList();
@@ -393,14 +381,18 @@ function addSheet(h) {
 function foodList() {
   const box = $('#flist'); if (!box) return;
   let list;
-  if (ADD.q.trim()) { const q = fold(ADD.q.trim()); list = S.foods.items.filter(f => fold(f.name).includes(q)); }
+  const fc = $('#fchips'), showG = ADD.tab === 'cat' || !!ADD.q.trim();
+  if (fc) fc.innerHTML = showG ? grpChips(ADD.g, 'grp') : '';
+  const inG = f => !ADD.g || f.cat === ADD.g;
+  if (ADD.q.trim()) { const q = fold(ADD.q.trim()); list = allFoods().filter(f => inG(f) && fold(f.name).includes(q)).slice(0, 60); }
+  else if (ADD.tab === 'cat') list = CAT.filter(inG);
   else if (ADD.tab === 'recent') list = S.foods.recent.map(food).filter(Boolean);
   else if (ADD.tab === 'fav') list = S.foods.fav.map(food).filter(Boolean);
   else list = [...S.foods.items].sort((a, b) => a.name.localeCompare(b.name, 'vi'));
   box.innerHTML = list.length ? list.map(f => {
     const g = f.sv ? f.sv.g : 100;
     return `<div class="item">${thumb(f)}
-      <div class="grow" data-act="pick" data-id="${f.id}" role="button" tabindex="0"><div class="nm">${esc(f.name)}</div>
+      <div class="grow" data-act="pick" data-id="${f.id}" role="button" tabindex="0"><div class="nm">${esc(f.name)}${f.cat ? ' <span class="vf" title="Số liệu tham khảo">✓</span>' : ''}</div>
       <div class="small mute">${f.sv ? esc(f.sv.n) + ' • ' : ''}${f0(g)} ${esc(f.unit)} • ${f0(per(f, g).kcal)} kcal${f.type === 'recipe' ? ' • công thức' : ''}</div>${mpcf(per(f, g))}</div>
       <button class="add" data-act="quick" data-id="${f.id}" aria-label="Thêm nhanh ${esc(f.name)}">${ICON.plus}</button></div>`;
   }).join('') : `<div class="empty">${ADD.q ? 'Không tìm thấy. Tạo thực phẩm mới ở nút phía trên.' : ADD.tab === 'fav' ? 'Chưa có món yêu thích. Bấm hình trái tim trong trang chi tiết món.' : ADD.tab === 'recent' ? 'Chưa có món nào gần đây.' : 'Thư viện trống.'}</div>`;
@@ -440,12 +432,12 @@ function detailSheet(f, entry) {
   const known = !!food(f.id);
   const el = sheet(`<div class="hd"><button class="icon" data-act="close" aria-label="Quay lại">${ICON.back}</button><div class="grow"></div>
       ${known ? `<button class="icon fav ${isFav() ? 'on' : ''}" id="favb" aria-label="Yêu thích">${ICON.heart}</button>` : ''}</div>
-    <div class="dtop">${thumb(f, true)}<h2>${esc(f.name)}</h2><div class="small mute" id="dq"></div></div>
+    <div class="dtop">${thumb(f, true)}<h2>${esc(f.name)}</h2><div class="small mute" id="dq"></div>${f.cat ? `<div class="srcnote">✓ ${esc(CAT_SRC[f.src] || '')} · tham khảo</div>` : ''}</div>
     <div class="dmac" id="dmac"></div>
     <button class="ntoggle" id="ntg" aria-expanded="false">Hiển thị giá trị dinh dưỡng ${ICON.down}</button>
     <div id="ntab" class="ntab" hidden></div>
     ${f.type === 'recipe' && f.ing?.length ? `<h3 style="margin-top:22px">Nguyên liệu</h3><div class="chips">${f.ing.map(i => { const x = food(i.id); return x ? `<span class="chip">${esc(x.name)} · ${f0(i.g)} ${esc(x.unit)}</span>` : ''; }).join('')}</div>` : ''}
-    <div class="seg" style="margin-top:16px">${known ? (f.type === 'recipe' ? '<button class="pill" id="editr">Sửa công thức</button>' : '<button class="pill" id="editf">Sửa thông tin thực phẩm</button>') : ''}${entry ? '<button class="pill" id="del" style="color:var(--pro)">Xóa khỏi nhật ký</button>' : ''}</div>
+    <div class="seg" style="margin-top:16px">${known ? (f.type === 'recipe' ? '<button class="pill" id="editr">Sửa công thức</button>' : `<button class="pill" id="editf">${f.cat ? 'Sửa thành bản của tôi' : 'Sửa thông tin thực phẩm'}</button>`) : ''}${entry ? '<button class="pill" id="del" style="color:var(--pro)">Xóa khỏi nhật ký</button>' : ''}</div>
     <div class="dfoot">
       <div class="lab">Khẩu phần tùy chỉnh</div>
       <div class="qbox"><input id="qn" inputmode="decimal" value="${iv(start.n)}" aria-label="Số lượng"><select id="qm" aria-label="Đơn vị"><option value="g">${esc(f.unit)}</option>${sv ? `<option value="sv">${esc(sv.n)} (${f0(sv.g)} ${esc(f.unit)})</option>` : ''}</select></div>
@@ -541,7 +533,7 @@ function foodForm(f) {
     <div class="f"><label>Khẩu phần thường dùng (không bắt buộc)</label><div class="grid2"><input id="sn" placeholder="Ví dụ: Lát, Quả, Chén" value="${esc(e.sv?.n || '')}"><input id="sg" inputmode="decimal" placeholder="Bao nhiêu g/ml" value="${e.sv ? iv(e.sv.g) : ''}"></div></div>
     <details class="more" ${e.m && Object.keys(e.m).length ? 'open' : ''}><summary>Chất xơ, đường, vitamin, khoáng chất (không bắt buộc)</summary>${microGrid(e.m)}</details>
     <div class="note">Đọc số liệu trên nhãn sản phẩm hoặc bảng thành phần dinh dưỡng. Bỏ trống Calo thì app tự tính từ đạm, bột, béo.</div>
-    <div class="row" style="margin-top:16px">${f ? '<button class="btn danger" id="del">Xóa</button>' : ''}<button class="btn grow" id="ok">${f ? 'Lưu' : 'Tạo thực phẩm'}</button></div>`);
+    <div class="row" style="margin-top:16px">${f && !f.cat ? '<button class="btn danger" id="del">Xóa</button>' : ''}<button class="btn grow" id="ok">${f && !f.cat ? 'Lưu' : f ? 'Lưu bản của tôi' : 'Tạo thực phẩm'}</button></div>`);
   bindImg(el, st);
   let unit = e.unit;
   el.querySelectorAll('[data-u]').forEach(b => b.addEventListener('click', () => { unit = b.dataset.u; el.querySelectorAll('[data-u]').forEach(x => x.classList.toggle('on', x === b)); }));
@@ -555,10 +547,10 @@ function foodForm(f) {
       const kcal = el.querySelector('#fk').value.trim() ? num(el.querySelector('#fk').value) : 4 * p + 4 * c + 9 * ff;
       const sn = el.querySelector('#sn').value.trim(), sg = num(el.querySelector('#sg').value);
       const m = {}; for (const [id] of MICRO) { const raw = el.querySelector('#m-' + id).value.trim(); if (raw !== '') m[id] = num(raw); }
-      const id = f?.id || uid(), img = await commitImg(st, f?.img, id);
+      const mine = f && !f.cat, id = mine ? f.id : uid(), img = await commitImg(st, f?.img, id);
       const obj = { id, name, unit, kcal, p, c, f: ff, m, img, sv: sn && sg > 0 ? { n: sn, g: sg } : null, type: 'food' };
-      if (f) S.foods.items = S.foods.items.map(x => x.id === f.id ? obj : x); else S.foods.items.push(obj);
-      save('foods'); toast(f ? 'Đã lưu' : 'Đã tạo ' + name); detailSheet(obj);
+      if (mine) S.foods.items = S.foods.items.map(x => x.id === f.id ? obj : x); else S.foods.items.push(obj);
+      save('foods'); toast(mine ? 'Đã lưu' : 'Đã tạo ' + name); detailSheet(obj);
     } catch (err) { btn.disabled = false; toast(err.message || 'Chưa lưu được'); }
   });
   el.querySelector('#del')?.addEventListener('click', () => delFood(f));
@@ -585,7 +577,7 @@ function recipeForm(r) {
       <div class="stepper"><button type="button" class="step" id="sm" aria-label="Giảm khẩu phần">−</button><input id="rs" inputmode="decimal" value="${iv(r ? r.servings : 1)}" aria-label="Số khẩu phần"><button type="button" class="step on" id="sp" aria-label="Tăng khẩu phần">+</button></div></div>
     <div id="ings" style="margin-top:6px"></div>
     <button type="button" class="addlink" id="addb">+ Thêm</button>
-    <div id="apanel" hidden><div class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="rq" placeholder="Tìm trong thư viện thực phẩm…" autocomplete="off"></div><div id="rhits"></div></div>
+    <div id="apanel" hidden><div class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="rq" placeholder="Tìm nguyên liệu: sữa đặc, ức gà, dầu hào…" autocomplete="off"></div><div id="rchips"></div><div id="rhits"></div></div>
     <div class="f"><label for="rw">Khối lượng sau nấu (g), không bắt buộc</label><input id="rw" inputmode="decimal" placeholder="Bỏ trống: tính theo tổng nguyên liệu" value="${r?.cooked ? iv(r.cooked) : ''}"></div>
     <button class="btn wide" id="ok" style="margin-top:22px">Lưu công thức</button>
     ${r ? '<button class="btn danger wide" id="del" style="margin-top:10px">Xóa công thức</button>' : ''}`, { full: true });
@@ -608,11 +600,15 @@ function recipeForm(r) {
     el.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => { ings.splice(+b.dataset.rm, 1); paintIngs(); }));
     paintTotals();
   };
+  let RG = '';
   const hits = el.querySelector('#rhits'), rq = el.querySelector('#rq');
   const paintHits = () => {
     const q = fold(rq.value.trim());
-    const list = (q ? S.foods.items.filter(f => fold(f.name).includes(q)) : S.foods.recent.map(food).filter(Boolean)).filter(f => f.id !== r?.id).slice(0, 8);
-    hits.innerHTML = list.length ? list.map(f => `<button type="button" class="item" style="width:100%;text-align:left" data-h="${f.id}">${thumb(f)}<div class="grow"><div class="nm">${esc(f.name)}</div><div class="small mute">${f0(f.kcal)} kcal / 100 ${esc(f.unit)}</div></div>${ICON.plus}</button>`).join('') : `<div class="empty">${q ? 'Không tìm thấy trong thư viện. Tạo thực phẩm trước rồi quay lại thêm.' : 'Gõ tên để tìm nguyên liệu.'}</div>`;
+    const inG = f => !RG || f.cat === RG;
+    const list = (q || RG ? allFoods().filter(f => inG(f) && fold(f.name).includes(q)) : S.foods.recent.map(food).filter(Boolean)).filter(f => f.id !== r?.id).slice(0, 40);
+    el.querySelector('#rchips').innerHTML = grpChips(RG, 'rgrp');
+    el.querySelectorAll('#rchips [data-g]').forEach(b => b.addEventListener('click', () => { RG = b.dataset.g; paintHits(); }));
+    hits.innerHTML = list.length ? list.map(f => `<button type="button" class="item" style="width:100%;text-align:left" data-h="${f.id}">${thumb(f)}<div class="grow"><div class="nm">${esc(f.name)}</div><div class="small mute">${f0(f.kcal)} kcal / 100 ${esc(f.unit)}</div></div>${ICON.plus}</button>`).join('') : `<div class="empty">${q ? 'Không có trong kho. Tạo thực phẩm mới trước rồi quay lại thêm.' : 'Gõ tên để tìm nguyên liệu.'}</div>`;
     hits.querySelectorAll('[data-h]').forEach(b => b.addEventListener('click', () => {
       const f = food(b.dataset.h); ings.push({ id: f.id, g: f.sv ? f.sv.g : 100 });
       rq.value = ''; el.querySelector('#apanel').hidden = true; paintIngs();
@@ -815,6 +811,7 @@ document.addEventListener('click', e => {
   else if (act === 'recipe') recipeForm();
   else if (act === 'sel') { SEL = a.dataset.d; render(); }
   else if (act === 'shift') { SEL = addDays(SEL, +a.dataset.v); LOGSCROLL = true; render(); }
+  else if (act === 'grp') { ADD.g = a.dataset.g; foodList(); }
   else if (act === 'tab') { ADD.tab = a.dataset.k; document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === a)); foodList(); }
   else if (act === 'pick') detailSheet(food(a.dataset.id));
   else if (act === 'quick') { const f = food(a.dataset.id); addEntry(f, f.sv ? f.sv.g : 100, f.sv ? '1 ' + f.sv.n : '', ADD.h); closeSheet(); render(); toast('Đã thêm ' + f.name); }
