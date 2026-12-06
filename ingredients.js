@@ -79,7 +79,6 @@ Cải thìa|g|13|1.5|2.2|0.2|1|1.2|0.1|0|||U
 Rau muống|g|19|2.6|3.1|0.2|2.1|||||||V
 Cải bó xôi (rau chân vịt)|g|23|2.9|3.6|0.4|2.2|0.4|0.2|0|||U
 Xà lách|g|15|1.4|2.9|0.2|1.3|0.8|0|0|||U
-Bắp cải|g|25|1.3|5.8|0.1|2.5|3.2|0|0|||U
 Cà tím|g|25|1|5.9|0.2|3|3.5|0|0|||U
 Bí đỏ|g|26|1|6.5|0.1|0.5|2.8|0|0|||U
 Bí xanh (bí đao)|g|13|0.4|3|0.2|0.5|||||||V
@@ -168,6 +167,9 @@ const CAT_W = [
 ,
   { name: 'Quả ổi ruột trắng (nguyên trái)', unit: 'g', kcal: 68, p: 2.6, c: 14.3, f: 1, sv: null, cat: 'fruit', src: 'U',
     m: { fib: 5.4, sug: 8.9, vA: 31, vB1: 0.1, vB2: 0, vB5: 0.4, vB6: 0.1, vB9: 49, vC: 228, vE: 0.7, vK: 2.6, vPP: 1.1, bca: 374, ca: 18, cu: 0.02, fol: 49, fe: 0.3, lyc: 5204, mgm: 22, mn: 0.2, p: 40, kal: 417, se: 0.6, zn: 2.4 } }
+,
+  { name: 'Bắp cải trắng', unit: 'g', kcal: 36, p: 1.8, c: 6.92, f: 0.08, sv: { n: 'Bắp nhỏ', g: 500 }, cat: 'veg', src: 'V',
+    m: { fib: 1.6, sug: 3.2, salt: 0.08, vA: 5.0, vB1: 0.06, vB2: 0.04, vB5: 0.14, vB6: 0.1, vC: 41.0, vE: 0.16, vH: 1.2, vK: 60.0, vPP: 0.4, bca: 65.0, ca: 48.0, cu: 0.18, fol: 43.0, fe: 1.1, mgm: 13.0, mn: 0.44, p: 31.0, kal: 190.0, se: 2.2, zn: 0.8 } }
 ];
 for (const w of CAT_W) CAT.unshift({ id: slugId(w.name), type: 'food', src: 'W', ...w });
 const CATMAP = Object.fromEntries(CAT.map(x => [x.id, x]));
