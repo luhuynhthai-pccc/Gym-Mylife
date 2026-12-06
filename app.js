@@ -139,15 +139,24 @@ const exKcal = d => day(d).ex.reduce((a, x) => a + num(x.kcal), 0);
 /* ---------- 3. Tính mục tiêu ---------- */
 const GOALS = { cut: 'Giảm mỡ', recomp: 'Giảm mỡ, giữ cơ', keep: 'Giữ cân', bulk: 'Tăng cơ' };
 const ACTS = [[1.2, 'Ít vận động'], [1.375, 'Tập 1–3 buổi/tuần'], [1.55, 'Tập 3–5 buổi/tuần'], [1.725, 'Tập 6–7 buổi/tuần'], [1.9, 'Tập nặng + việc tay chân']];
+/* Cách tính (đối chiếu ISSN, Helms 2014, Iraki 2019, Morton 2018, nghiên cứu độ chính xác công thức BMR):
+   BMR theo Mifflin-St Jeor (sai số nhỏ nhất trong các công thức cho người không phải vận động viên chuyên nghiệp),
+   TDEE = BMR x hệ số vận động. Giảm mỡ: thâm hụt 20% TDEE nhưng giữ tốc độ giảm 0,5–1% cân nặng/tuần (1 kg mỡ ≈ 7.700 kcal)
+   và không thấp hơn BMR. Đạm 1,6–2,2 g/kg (giảm mỡ 2,2). Béo 25% calo, tối thiểu 0,6 g/kg. Bột là phần còn lại. */
 function calc(p) {
   const bmr = 10 * p.w + 6.25 * p.h - 5 * p.age + (p.sex === 'nu' ? -161 : 5);
   const tdee = bmr * p.act;
-  const kcal = Math.round(tdee * (1 + { cut: -0.2, recomp: -0.1, keep: 0, bulk: 0.1 }[p.goal]) / 10) * 10;
+  let def = -tdee * { cut: -0.2, recomp: -0.1, keep: 0, bulk: 0.1 }[p.goal]; // dương = thâm hụt
+  if (p.goal === 'cut') def = Math.min(Math.max(def, 5.5 * p.w), 11 * p.w);
+  let kcal = Math.round((tdee - def) / 10) * 10;
+  kcal = Math.max(kcal, Math.round(bmr / 10) * 10);
   const pg = Math.round(p.w * { cut: 2.2, recomp: 2.0, keep: 1.6, bulk: 1.8 }[p.goal]);
-  const fg = Math.round(kcal * 0.25 / 9);
+  const fg = Math.max(Math.round(kcal * 0.25 / 9), Math.round(p.w * 0.6));
   const cg = Math.max(0, Math.round((kcal - pg * 4 - fg * 9) / 4));
-  return { bmr: Math.round(bmr), tdee: Math.round(tdee), kcal, p: pg, c: cg, f: fg };
+  const d = Math.round(tdee) - kcal;
+  return { bmr: Math.round(bmr), tdee: Math.round(tdee), kcal, p: pg, c: cg, f: fg, def: d, wk: d * 7 / 7700 };
 }
+const TDEE = () => { const c = calc(S.profile); return isFinite(c.tdee) ? c.tdee : 0; };
 const T = () => { const p = S.profile; return p.custom || calc(p); };
 const curW = () => { const l = S.weights.list; return l.length ? l[l.length - 1].kg : S.profile.w; };
 const waterGoal = () => S.profile.water || Math.round(curW() * 35 / 250) * 250;
@@ -215,6 +224,22 @@ function macroBars(t, g) {
   return `<div class="macros">${[['pro', 'Chất đạm', t.p, g.p], ['carb', 'Đường bột', t.c, g.c], ['fat', 'Chất béo', t.f, g.f]].map(([k, n, v, m]) =>
     `<div class="mac"><div class="lbl"><span class="dot c-${k}"></span>${n}</div><div class="bar"><i class="c-${k}" style="width:${Math.min(100, m ? v / m * 100 : 0)}%"></i></div><div class="v num">${f0(v)}<small> / ${f0(m)} g</small></div></div>`).join('')}</div>`;
 }
+function defCard(t) {
+  const td = TDEE(), g = T();
+  if (!td) return '<h2>Thâm hụt calo</h2><div class="small mute" style="margin-top:8px">Nhập hồ sơ (tuổi, chiều cao, cân nặng) để theo dõi thâm hụt.</div>';
+  const today_ = SEL === today(), dd = td - (today_ ? Math.max(t.kcal, g.kcal) : t.kcal), tgt = td - g.kcal;
+  const t0 = today();
+  let sum = 0, n = 0;
+  for (let i = 1; i <= 7; i++) { const d = addDays(t0, -i); if (day(d).entries.length) { sum += td - totals(d).kcal; n++; } }
+  const kg = sum / 7700;
+  return `<div class="between"><h2>Thâm hụt calo</h2><span class="small mute">TDEE ≈ ${f0(td)} kcal/ngày</span></div>
+    <div class="stats3" style="margin-top:12px">
+      <div><b class="num" style="color:${dd >= 0 ? 'var(--ok)' : 'var(--pro)'}">${dd >= 0 ? '' : '+'}${f0(Math.abs(dd))}</b><span>${today_ ? 'Dự kiến cuối ngày' : dd >= 0 ? 'Thâm hụt' : 'Dư calo'}</span></div>
+      <div><b class="num">${f0(tgt)}</b><span>Mục tiêu</span></div>
+      <div><b class="num">${n ? f0(sum) : '–'}</b><span>7 ngày qua${n ? ` (${n} ngày)` : ''}</span></div>
+    </div>
+    <div class="small mute" style="margin-top:10px">${n ? `Tương đương ${sum >= 0 ? 'giảm' : 'tăng'} khoảng ${f1(Math.abs(kg))} kg mỡ (1 kg mỡ ≈ 7.700 kcal). ` : ''}Thâm hụt = TDEE ước tính − calo đã nạp. Hôm nay hiện số dự kiến nếu ăn đủ mục tiêu; 7 ngày qua chỉ tính ngày có ghi món. Đây là ước tính, hãy đối chiếu với cân nặng thực tế sau 2–3 tuần.</div>`;
+}
 function homeView() {
   const g = T(), t = totals(SEL), ex = exKcal(SEL), dd = day(SEL);
   const left = g.kcal - t.kcal + ex, C = 2 * Math.PI * 52, pct = Math.max(0, Math.min(1, (t.kcal) / (g.kcal + ex || 1)));
@@ -235,6 +260,7 @@ function homeView() {
     </div>
   </div>
   <div class="card">${macroBars(t, g)}</div>
+  <div class="card">${defCard(t)}</div>
   <div class="quick">
     <button class="q1" data-act="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Tìm món</button>
     <button class="q2" data-act="newfood"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h16a8 8 0 0 1-16 0zM12 4v4M8 6v2M16 6v2"/></svg>Tạo món</button>
@@ -793,7 +819,7 @@ function profileForm(first) {
   const prev = () => {
     const x = v(); const ok = x.age > 0 && x.h > 0 && x.w > 0;
     const c = ok ? calc(x) : null;
-    el.querySelector('#tpv').innerHTML = c ? `<div><b class="num">${f0(c.kcal)}</b><span>kcal</span></div><div><b class="num">${c.p}</b><span>Đạm (g)</span></div><div><b class="num">${c.c}</b><span>Bột (g)</span></div><div><b class="num">${c.f}</b><span>Béo (g)</span></div>` : '<div style="grid-column:1/-1" class="small mute">Nhập tuổi, chiều cao, cân nặng để xem mục tiêu gợi ý</div>';
+    el.querySelector('#tpv').innerHTML = c ? `<div><b class="num">${f0(c.kcal)}</b><span>kcal</span></div><div><b class="num">${c.p}</b><span>Đạm (g)</span></div><div><b class="num">${c.c}</b><span>Bột (g)</span></div><div><b class="num">${c.f}</b><span>Béo (g)</span></div><div style="grid-column:1/-1" class="small mute">BMR ${f0(c.bmr)} · TDEE ${f0(c.tdee)} kcal${c.def > 0 ? ` · thâm hụt ${f0(c.def)} kcal ≈ ${f1(c.wk)} kg/tuần (${f1(c.wk / el.querySelector('#pw').value * 100 || 0)}% cân nặng)` : c.def < 0 ? ` · dư ${f0(-c.def)} kcal/ngày` : ''}</div>` : '<div style="grid-column:1/-1" class="small mute">Nhập tuổi, chiều cao, cân nặng để xem mục tiêu gợi ý</div>';
     return c;
   };
   const fillCus = () => { const c = p.custom || prev(); if (!c) return; el.querySelector('#ck').value = c.kcal; el.querySelector('#cp').value = c.p; el.querySelector('#cc').value = c.c; el.querySelector('#cf').value = c.f; };
