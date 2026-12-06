@@ -539,7 +539,7 @@ function accountView() {
   <div class="card" style="text-align:center">
     <div class="avatar" style="margin:0 auto">${USER.avatar ? `<img src="${esc(USER.avatar)}" alt="" referrerpolicy="no-referrer">` : esc((USER.name || '?').charAt(0).toUpperCase())}</div>
     <h2 style="margin-top:10px">${esc(USER.name)}</h2>
-    <div class="small mute">${MODE === 'demo' ? 'Dữ liệu chỉ lưu trên trình duyệt này' : esc(USER.email)}</div>
+    <div class="small mute">${MODE === 'demo' ? 'Dữ liệu chỉ lưu trên trình duyệt này' : esc(USER.email) + ' · dữ liệu lưu trên cloud'}</div>
     <div class="body3"><div><b class="num">${p.age}</b><span>tuổi</span></div><div><b class="num">${f0(p.h)}</b><span>cm</span></div><div><b class="num">${f1(curW())}</b><span>kg</span></div></div>
   </div>
   <div class="card">
@@ -556,7 +556,6 @@ function accountView() {
   <div class="card list">
     <button data-act="library"><span>Thư viện thực phẩm <span class="mute small">(${S.foods.items.length})</span></span>${ICON.next.replace('<svg', '<svg width="18" height="18"')}</button>
     <button data-act="weight"><span>Cân nặng</span>${ICON.next.replace('<svg', '<svg width="18" height="18"')}</button>
-    <button data-act="export"><span>Tải dữ liệu về máy (JSON)</span>${ICON.next.replace('<svg', '<svg width="18" height="18"')}</button>
     <button data-act="logout" style="color:var(--pro)"><span>${MODE === 'demo' ? 'Thoát chế độ dùng thử' : 'Đăng xuất'}</span></button>
   </div>
   <p class="small mute" style="text-align:center;margin:18px 0">Mục tiêu calo tính theo công thức Mifflin-St Jeor, chỉ để tham khảo.</p>`;
@@ -613,13 +612,6 @@ function librarySheet() {
     <div style="margin-top:8px">${items.map(f => `<div class="item" data-lib="${f.id}" role="button" tabindex="0"><div class="thumb ${f.type === 'recipe' ? 'rc' : ''}">${esc(f.name.charAt(0).toUpperCase())}</div><div class="grow"><div class="nm">${esc(f.name)}</div><div class="small mute">${f.type === 'recipe' ? 'Công thức · 1 khẩu phần ' + f0(f.sv.g) + ' g' : '100 ' + esc(f.unit)}</div>${mline(f.type === 'recipe' ? per(f, f.sv.g) : f)}</div></div>`).join('')}</div>`);
   el.querySelectorAll('[data-lib]').forEach(b => b.addEventListener('click', () => { const f = food(b.dataset.lib); f.type === 'recipe' ? recipeForm(f) : foodForm(f); }));
 }
-function exportData() {
-  const data = { app: 'so-dinh-duong-gym', exported: new Date().toISOString(), profile: S.profile, foods: S.foods, weights: S.weights, days: S.days };
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-  a.download = 'so-dinh-duong-' + today() + '.json'; document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-}
 async function logout() {
   closeSheet();
   if (MODE === 'demo') { lsSet(MODE_KEY, null); } else if (SB) { await SB.auth.signOut(); }
@@ -659,7 +651,6 @@ document.addEventListener('click', e => {
   else if (act === 'range') { RANGE = +a.dataset.v; render(); }
   else if (act === 'profile') profileForm(false);
   else if (act === 'library') librarySheet();
-  else if (act === 'export') exportData();
   else if (act === 'logout') logout();
 });
 document.addEventListener('keydown', e => {
