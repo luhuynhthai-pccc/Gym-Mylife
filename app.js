@@ -142,7 +142,7 @@ const ACTS = [[1.2, 'Ít vận động'], [1.375, 'Tập 1–3 buổi/tuần'], 
 /* Cách tính (đối chiếu ISSN, Helms 2014, Iraki 2019, Morton 2018, nghiên cứu độ chính xác công thức BMR):
    BMR theo Mifflin-St Jeor (sai số nhỏ nhất trong các công thức cho người không phải vận động viên chuyên nghiệp),
    TDEE = BMR x hệ số vận động. Giảm mỡ: thâm hụt 20% TDEE nhưng giữ tốc độ giảm 0,5–1% cân nặng/tuần (1 kg mỡ ≈ 7.700 kcal)
-   và không thấp hơn BMR. Đạm 1,6–2,2 g/kg (giảm mỡ 2,2). Béo 25% calo, tối thiểu 0,6 g/kg. Bột là phần còn lại. */
+   và không thấp hơn BMR. Đạm 1,8 g/kg. Béo 25% calo, tối thiểu 0,6 g/kg. Bột là phần còn lại. */
 function calc(p) {
   const bmr = 10 * p.w + 6.25 * p.h - 5 * p.age + (p.sex === 'nu' ? -161 : 5);
   const tdee = bmr * p.act;
@@ -150,11 +150,11 @@ function calc(p) {
   if (p.gt) { // mục tiêu thiết lập bằng wizard: thâm hụt/dư = kg mỗi tuần x 7.700 / 7
     const wk = p.gt === 'keep' ? 0 : Math.abs(p.wk || 0) * (p.gt === 'gain' ? -1 : 1);
     def = wk * 7700 / 7;
-    pk = { lose: 2.0, keep: 1.8, gain: 1.8 }[p.gt];
+    pk = 1.8;
   } else {
     def = -tdee * { cut: -0.2, recomp: -0.1, keep: 0, bulk: 0.1 }[p.goal]; // dương = thâm hụt
     if (p.goal === 'cut') def = Math.min(Math.max(def, 5.5 * p.w), 11 * p.w);
-    pk = { cut: 2.2, recomp: 2.0, keep: 1.6, bulk: 1.8 }[p.goal];
+    pk = 1.8;
   }
   let kcal = p.gt ? Math.round(tdee - def) : Math.round((tdee - def) / 10) * 10; // wizard: giữ số lẻ như Wao (2.068)
   kcal = Math.max(kcal, p.gt ? Math.round(bmr) : Math.round(bmr / 10) * 10);
@@ -958,7 +958,7 @@ function goalWizard() {
     ${W.gt === 'keep' ? '' : `<div class="wz-op">${c.def >= 0 ? '−' : '+'}</div><div class="wz-card" style="text-align:center"><span class="small mute">${c.def >= 0 ? 'Giảm bớt từ bữa ăn' : 'Ăn dư thêm'}</span><b class="num" style="display:block;font-size:24px">${f0(Math.abs(c.def))} kcal</b></div>
     <p class="mute small" style="margin:16px 0 6px">Nếu giữ đúng kế hoạch, anh sẽ đạt</p><div class="wz-card" style="text-align:center"><b style="font-size:18px">${f1(W.tw)} kg vào ${fmtDMY(end)}</b></div>`}
     <h3 style="margin-top:22px">Chia đạm, bột, béo</h3>
-    <p class="small mute" style="margin:4px 0 10px">Đạm ${W.gt === 'lose' ? '2,0' : '1,8'} g/kg để giữ và xây cơ, béo tối thiểu 25% calo (và ≥ 0,6 g/kg), phần còn lại là đường bột.</p>
+    <p class="small mute" style="margin:4px 0 10px">Đạm 1,8 g/kg để giữ và xây cơ, béo tối thiểu 25% calo (và ≥ 0,6 g/kg), phần còn lại là đường bột.</p>
     <div class="wz-card wz-mac"><svg viewBox="0 0 120 120" aria-hidden="true">${seg(pp / 100, 0, '#e0694b')}${seg(cc / 100, pp / 100, '#e3b448')}${seg(ff / 100, (pp + cc) / 100, '#7fb0c8')}<text x="60" y="66" text-anchor="middle" font-size="20" font-weight="700" fill="#f4eadc">${f0(c.kcal)}</text></svg>
       <div><div class="between"><span><i class="dot" style="background:#e0694b"></i>Chất đạm</span><b class="num">${pp}% (${c.p} g)</b></div><div class="between"><span><i class="dot" style="background:#e3b448"></i>Đường bột</span><b class="num">${cc}% (${c.c} g)</b></div><div class="between"><span><i class="dot" style="background:#7fb0c8"></i>Chất béo</span><b class="num">${ff}% (${c.f} g)</b></div></div></div>
     ${c.kcal * 1 === Math.round(c.bmr / 10) * 10 && c.def < (W.wk * 7700 / 7) - 5 && W.gt === 'lose' ? '<div class="note" style="margin-top:12px">Mức giảm này làm calo chạm ngưỡng BMR nên app giữ calo không thấp hơn BMR. Tốc độ thực tế sẽ chậm hơn một chút.</div>' : ''}
