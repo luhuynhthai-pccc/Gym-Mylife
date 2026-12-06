@@ -741,6 +741,39 @@ function weekReport() {
 /* Khuyến nghị / ngày cho vi chất (theo bảng của app Wao); đạm, đường bột, béo lấy từ mục tiêu cá nhân */
 const RDA = { fib: 37, sug: 52, chol: 299, salt: 5, vA: 850, vB1: 1.3, vB12: 2.4, vB2: 1.5, vB5: 5, vB6: 1.3, vB9: 400, vC: 100, vD: 15, vE: 6.5, vH: 30, vK: 150, vPP: 16,
   ca: 800, cu: 0.9, fol: 400, iod: 150, fe: 7.9, mgm: 340, mn: 2.3, p: 700, kal: 4000, se: 34, zn: 10 };
+/* Đề xuất cuối ngày: dựa trên tổng ngày so với mục tiêu / khuyến nghị; gợi ý món rẻ, dễ kiếm trong kho */
+const STAPLE = /ức gà|trứng|sữa chua|cá ngừ|tôm|đậu hũ|sữa tươi|ổi|bắp cải|khoai lang|cải|rau|chuối|táo|cam\b/i;
+const PRI = f => { const i = ['ức gà', 'trứng', 'sữa chua', 'cá ngừ'].findIndex(k => f.name.toLowerCase().includes(k)); return i < 0 ? 9 : i; };
+function suggestions(t, g) {
+  const out = [], pool = allFoods().filter(f => f.type === 'food' && f.kcal > 0 && STAPLE.test(f.name));
+  const amt = (f, need, key) => {
+    const per100 = key === 'fib' ? (f.m && f.m.fib) : f[key]; if (!per100) return null;
+    let gr = Math.round(need / per100 * 100 / 10) * 10; gr = Math.max(10, Math.min(gr, key === 'fib' ? 200 : 150));
+    const n = f.sv && f.sv.g ? Math.round(gr / f.sv.g * 10) / 10 : 0;
+    return `${f.name.replace(/\s*\(.*\)$/, '')} ${gr} g${n >= 0.5 ? ` (≈ ${f1(n)} ${f.sv.n.toLowerCase()})` : ''} → ${key === 'fib' ? f1(per100 * gr / 100) + ' g xơ' : f1(per100 * gr / 100) + ' g đạm, ' + f0(f.kcal * gr / 100) + ' kcal'}`;
+  };
+  const kLeft = g.kcal - t.kcal;
+  if (kLeft > 150) out.push(['Calo', `Còn thiếu ${f0(kLeft)} kcal so với mục tiêu. Ăn đủ để giữ cơ và không bị đói dồn vào ngày mai.`]);
+  else if (kLeft < -100) out.push(['Calo', `Vượt ${f0(-kLeft)} kcal so với mục tiêu. Không cần bù bằng nhịn ăn, chỉ cần ăn đúng mục tiêu từ bữa sau.`]);
+  else out.push(['Calo', 'Calo trong ngày đang sát mục tiêu, rất tốt.']);
+  const pGap = g.p - t.p;
+  if (pGap > g.p * 0.1) {
+    const ideas = pool.filter(f => f.p / f.kcal >= 0.12).sort((x, y) => PRI(x) - PRI(y) || y.p / y.kcal - x.p / x.kcal).slice(0, 3).map(f => amt(f, pGap, 'p')).filter(Boolean);
+    out.push(['Chất đạm', `Còn thiếu ${f0(pGap)} g đạm. Có thể bổ sung: ` + (ideas.length ? '' : 'thịt nạc, trứng, sữa chua không đường.')], ...ideas.map(x => ['•', x]));
+  } else out.push(['Chất đạm', 'Đã đạt khoảng ' + f0(t.p / g.p * 100) + '% mục tiêu đạm.']);
+  const fib = t.m.fib || 0, fibT = RDA.fib;
+  if (fib < fibT * 0.6) {
+    const ideas = pool.filter(f => f.m && f.m.fib >= 2 && f.kcal < 120).sort((x, y) => y.m.fib / y.kcal - x.m.fib / x.kcal).slice(0, 2).map(f => amt(f, Math.min(fibT - fib, 12), 'fib')).filter(Boolean);
+    out.push(['Chất xơ', `Chất xơ mới ${f1(fib)} / ${fibT} g (chỉ tính các món có số liệu xơ). Thêm rau, trái cây:`], ...ideas.map(x => ['•', x]));
+  }
+  if (g.f && t.f > g.f * 1.15) out.push(['Chất béo', `Chất béo ${f0(t.f)} g, vượt mục tiêu ${f0(g.f)} g. Ưu tiên nướng, luộc, hạn chế chiên xào dầu.`]);
+  if ((t.m.sug || 0) > RDA.sug) out.push(['Đường', `Đường ${f1(t.m.sug)} g, vượt khuyến nghị ${RDA.sug} g (thường do nước ngọt, sữa đặc, cà phê sữa).`]);
+  if ((t.m.salt || 0) > RDA.salt) out.push(['Muối', `Muối ${f1(t.m.salt)} g, vượt ${RDA.salt} g. Giảm nước chấm, nước dùng, uống đủ nước.`]);
+  if ((t.m.chol || 0) > RDA.chol) out.push(['Cholesterol', `Cholesterol ${f0(t.m.chol)} mg, vượt mức ${RDA.chol} mg. Cân đối lại số trứng/nội tạng những ngày tới.`]);
+  const w = waterGoal(), wd = day(RV.d).water;
+  if (wd < w * 0.7) out.push(['Nước', `Mới uống ${f0(wd)} / ${f0(w)} ml nước.`]);
+  return out;
+}
 function dayReport() {
   const g = T(), d = RV.d, t = totals(d), es = day(d).entries;
   const isToday = d === today(), pct = g.kcal ? Math.min(100, t.kcal / g.kcal * 100) : 0;
@@ -756,6 +789,7 @@ function dayReport() {
     <div class="rkcal num">${f0(t.kcal)}<small> / ${f0(g.kcal)} kcal</small></div>
     <div class="rbar"><i style="width:${pct}%"></i></div></div>
   <div class="card"><h2>Tổng quan dinh dưỡng & đa lượng</h2><div style="margin-top:14px">${macroBars(t, g)}</div></div>
+  ${es.length ? `<div class="card"><div class="between"><h2>Đề xuất cuối ngày</h2></div><div class="sug">${suggestions(t, g).map(([k, tx]) => k === '•' ? `<div class="sg2">${esc(tx)}</div>` : `<div class="sg"><b>${k}</b><span>${esc(tx)}</span></div>`).join('')}</div><p class="small mute" style="margin:10px 0 0">Gợi ý tham khảo dựa trên số liệu đã ghi, không thay thế tư vấn của chuyên gia dinh dưỡng.</p></div>` : ''}
   <div class="card"><div class="between"><h2>Thực phẩm đóng góp nhiều nhất</h2></div>
     <div class="seg" style="margin:12px 0">${Object.entries(NUT).map(([k, [n]]) => `<button class="pill ${RV.nut === k ? 'on' : ''}" data-act="rnut" data-v="${k}">${n}</button>`).join('')}</div>
     ${top.length ? top.map(x => `<div class="ent">${thumb({ name: x.name, img: food(x.foodId)?.img })}<div class="grow"><div class="nm">${esc(x.name)}</div></div><b class="num">${f1(x.v)} g</b></div>`).join('') : '<p class="mute small">Chưa có món nào trong ngày này.</p>'}</div>
