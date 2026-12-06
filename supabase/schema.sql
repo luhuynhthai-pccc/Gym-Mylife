@@ -30,3 +30,27 @@ grant select, insert, update, delete on public.nutri_docs to authenticated;
 
 -- Ghi chú: các bảng của app cũ (profiles, docs, ai_usage, bucket photos) vẫn còn
 -- trong project nhưng app mới không dùng tới. Muốn dọn thì xem cuối README.
+
+-- =====================================================================
+-- Ảnh món ăn (chạy thêm đoạn này; chạy lại cả file cũng không sao)
+-- Kho "food-photos": ai cũng xem được ảnh nếu có đúng đường dẫn (tên file ngẫu nhiên),
+-- nhưng mỗi người chỉ tải lên / xóa được ảnh trong thư mục mang id của chính mình.
+-- =====================================================================
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('food-photos', 'food-photos', true, 2097152, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do nothing;
+
+drop policy if exists "xem anh mon cua minh" on storage.objects;
+create policy "xem anh mon cua minh" on storage.objects
+  for select to authenticated
+  using (bucket_id = 'food-photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+drop policy if exists "tai anh mon cua minh" on storage.objects;
+create policy "tai anh mon cua minh" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'food-photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+drop policy if exists "xoa anh mon cua minh" on storage.objects;
+create policy "xoa anh mon cua minh" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'food-photos' and (storage.foldername(name))[1] = (select auth.uid())::text);

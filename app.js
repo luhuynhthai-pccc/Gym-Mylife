@@ -39,10 +39,14 @@ const iv = n => String(Math.round(n * 10) / 10).replace('.', ','); // số hiể
 /* Vi chất: [mã, tên, đơn vị, nhóm]. Lưu trong food.m, tính trên 100 g/ml. Thiếu = chưa có số liệu */
 const MICRO = [
   ['fib', 'Chất xơ', 'g', 'carb'], ['sug', 'Đường', 'g', 'carb'],
-  ['chol', 'Cholesterol', 'mg', ''], ['na', 'Natri (muối)', 'mg', ''],
-  ['vA', 'Vitamin A', 'mcg', 'vit'], ['vB1', 'Vitamin B1', 'mg', 'vit'], ['vB2', 'Vitamin B2', 'mg', 'vit'], ['vB6', 'Vitamin B6', 'mg', 'vit'],
-  ['vB12', 'Vitamin B12', 'mcg', 'vit'], ['vC', 'Vitamin C', 'mg', 'vit'], ['vD', 'Vitamin D', 'mcg', 'vit'], ['vE', 'Vitamin E', 'mg', 'vit'],
-  ['ca', 'Canxi', 'mg', 'min'], ['fe', 'Sắt', 'mg', 'min'], ['kal', 'Kali', 'mg', 'min'], ['mgm', 'Magie', 'mg', 'min'], ['zn', 'Kẽm', 'mg', 'min']
+  ['chol', 'Cholesterol', 'mg', ''], ['salt', 'Muối', 'g', ''],
+  ['vA', 'Vitamin A', 'mcg', 'vit'], ['vB1', 'Vitamin B1', 'mg', 'vit'], ['vB12', 'Vitamin B12', 'mcg', 'vit'], ['vB2', 'Vitamin B2', 'mg', 'vit'],
+  ['vB5', 'Vitamin B5', 'mg', 'vit'], ['vB6', 'Vitamin B6', 'mg', 'vit'], ['vB9', 'Vitamin B9', 'mcg', 'vit'], ['vC', 'Vitamin C', 'mg', 'vit'],
+  ['vD', 'Vitamin D', 'mcg', 'vit'], ['vE', 'Vitamin E', 'mg', 'vit'], ['vH', 'Vitamin H', 'mcg', 'vit'], ['vK', 'Vitamin K', 'mcg', 'vit'], ['vPP', 'Vitamin PP', 'mg', 'vit'],
+  ['aca', 'Alpha caroten', 'mcg', 'min'], ['bca', 'Betacarotene', 'mcg', 'min'], ['ca', 'Canxi', 'mg', 'min'], ['cu', 'Đồng', 'mg', 'min'],
+  ['fol', 'Folat', 'mcg', 'min'], ['iod', 'Iod', 'mcg', 'min'], ['fe', 'Sắt', 'mg', 'min'], ['lyc', 'Lycopen', 'mcg', 'min'],
+  ['mgm', 'Magie', 'mg', 'min'], ['mn', 'Mangan', 'mg', 'min'], ['p', 'Phốt pho', 'mg', 'min'], ['kal', 'Kali', 'mg', 'min'],
+  ['se', 'Selen', 'mcg', 'min'], ['zn', 'Kẽm', 'mg', 'min']
 ];
 let toastT;
 function toast(msg) {
@@ -65,7 +69,12 @@ const ICON = {
 };
 const mpcf = o => `<div class="mline"><span>${ICON.pro}${f1(o.p)} g</span><span>${ICON.carb}${f1(o.c)} g</span><span>${ICON.fat}${f1(o.f)} g</span></div>`;
 const domMacro = o => { const P = o.p * 4, C = o.c * 4, F = o.f * 9; return P >= C && P >= F ? 'pro' : C >= F ? 'carb' : 'fat'; };
-const thumb = (o, big) => `<div class="thumb t-${domMacro(o)}${big ? ' big' : ''}">${esc(String(o.name || '?').trim().charAt(0).toUpperCase())}</div>`;
+const safeImg = u => typeof u === 'string' && /^(https:\/\/|data:image\/jpeg;base64,)/.test(u) ? u : '';
+const thumb = (o, big) => {
+  const u = safeImg(o.img);
+  return `<div class="thumb t-${domMacro(o)}${big ? ' big' : ''}">${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : esc(String(o.name || '?').trim().charAt(0).toUpperCase())}</div>`;
+};
+
 const mline = o => `<div class="mline"><span>${ICON.kcal}${f0(o.kcal)} kcal</span><span>${ICON.pro}${f1(o.p)} g</span><span>${ICON.carb}${f1(o.c)} g</span><span>${ICON.fat}${f1(o.f)} g</span></div>`;
 
 /* ---------- 2. Lưu trữ ----------
@@ -280,7 +289,7 @@ function homeView() {
 }
 function entryRow(e) {
   return `<div class="ent" data-act="editentry" data-id="${e.id}" role="button" tabindex="0">
-    ${thumb(e)}
+    ${thumb({ ...e, img: food(e.foodId)?.img })}
     <div class="grow"><div class="nm">${esc(e.name)}</div>
     <div class="small mute">${e.sv ? esc(e.sv) + ' • ' : ''}${f1(e.g)} ${esc(e.unit || 'g')} • ${f0(e.kcal)} kcal</div>${mpcf(e)}</div>
   </div>`;
@@ -314,7 +323,7 @@ function logView() {
   const g = T(), t = totals(SEL), dd = day(SEL);
   const pg1 = [['kcal', t.kcal, g.kcal], ['pro', t.p, g.p], ['carb', t.c, g.c], ['fat', t.f, g.f]];
   const pg2 = [['fib', 'Chất xơ', t.m.fib || 0, Math.round(g.kcal / 1000 * 14), 'g'], ['sug', 'Đường', t.m.sug || 0, Math.round(g.kcal * 0.1 / 4), 'g'],
-    ['na', 'Natri', t.m.na || 0, 2000, 'mg'], ['water', 'Nước', dd.water, waterGoal(), 'ml']];
+    ['salt', 'Muối', t.m.salt || 0, 5, 'g'], ['water', 'Nước', dd.water, waterGoal(), 'ml']];
   const hrs = [...new Set([...HOURS, ...dd.entries.map(hourOf)])].sort((a, b) => a - b);
   const bar = (k, v, m) => `<div class="bar"><i class="c-${k}" style="width:${Math.min(100, m ? v / m * 100 : 0)}%"></i></div>`;
   return `
@@ -351,10 +360,10 @@ function setupLog() {
 
 /* ---------- 7. Bảng trượt: thêm món, tạo món, công thức ---------- */
 let sheetClose = null;
-function sheet(html, { lock } = {}) {
+function sheet(html, { lock, full } = {}) {
   closeSheet();
   const b = document.createElement('div'); b.className = 'back';
-  b.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
+  b.innerHTML = `<div class="sheet${full ? ' full' : ''}" role="dialog" aria-modal="true">${full ? '' : '<div class="grab"></div>'}${html}</div>`;
   if (!lock) b.addEventListener('click', e => { if (e.target === b) closeSheet(); });
   document.body.append(b); document.body.style.overflow = 'hidden';
   sheetClose = () => { b.remove(); document.body.style.overflow = ''; };
@@ -465,80 +474,172 @@ function detailSheet(f, entry) {
   el.querySelector('#editr')?.addEventListener('click', () => recipeForm(f));
   upd();
 }
+/* ---------- ảnh món ăn: chọn, thu nhỏ, tải lên kho Supabase (dùng thử: lưu thẳng trong trình duyệt) ---------- */
+const BOWL = '<svg viewBox="0 0 64 64" width="64" height="64" fill="currentColor" aria-hidden="true"><path d="M8 32h48a24 24 0 0 1-48 0z" opacity=".55"/><path d="M42 8 33 27" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity=".55"/><ellipse cx="22" cy="25" rx="7" ry="4" opacity=".35"/></svg>';
+const PHOTO_MARK = '/storage/v1/object/public/food-photos/';
+function resizeImg(file, max) {
+  return new Promise((ok, no) => {
+    const im = new Image(), u = URL.createObjectURL(file);
+    im.onload = () => {
+      const r = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(im.width * r)); c.height = Math.max(1, Math.round(im.height * r));
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+      c.toBlob(b => b ? ok(b) : no(new Error('Không đọc được ảnh')), 'image/jpeg', 0.82);
+    };
+    im.onerror = () => { URL.revokeObjectURL(u); no(new Error('Không đọc được ảnh này, thử ảnh JPG hoặc PNG')); };
+    im.src = u;
+  });
+}
+function imgPickHtml(st) {
+  return `<div class="imgpick"><div class="imgbox" id="ibox">${safeImg(st.url) ? `<img src="${esc(st.url)}" alt="">` : BOWL}</div>
+    <div class="row"><button type="button" class="addlink" id="ibtn">+ Tải lên ảnh mới</button><button type="button" class="addlink dim" id="irm" ${st.url ? '' : 'hidden'}>Bỏ ảnh</button></div>
+    <input type="file" id="ifile" accept="image/*" hidden></div>`;
+}
+function bindImg(el, st) {
+  const box = el.querySelector('#ibox'), file = el.querySelector('#ifile'), rm = el.querySelector('#irm');
+  el.querySelector('#ibtn').addEventListener('click', () => file.click());
+  file.addEventListener('change', async () => {
+    const fl = file.files[0]; if (!fl) return;
+    try {
+      st.blob = await resizeImg(fl, MODE === 'demo' ? 200 : 480); st.removed = false;
+      if (st.prev) URL.revokeObjectURL(st.prev);
+      st.prev = URL.createObjectURL(st.blob); box.innerHTML = `<img src="${st.prev}" alt="">`; rm.hidden = false;
+    } catch (e) { toast(e.message || 'Không đọc được ảnh'); }
+    file.value = '';
+  });
+  rm.addEventListener('click', () => { st.blob = null; st.removed = true; st.url = ''; box.innerHTML = BOWL; rm.hidden = true; });
+}
+function delImg(u) {
+  if (MODE !== 'cloud' || !SB || typeof u !== 'string' || !u.includes(PHOTO_MARK)) return;
+  const path = decodeURIComponent(u.split(PHOTO_MARK)[1].split('?')[0]);
+  if (path.startsWith(USER.id + '/')) { try { Promise.resolve(SB.storage.from('food-photos').remove([path])).catch(() => {}); } catch (e) {} }
+}
+async function commitImg(st, old, id) {
+  if (st.blob) {
+    if (MODE === 'demo') return await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = () => no(new Error('Không lưu được ảnh')); fr.readAsDataURL(st.blob); });
+    const path = USER.id + '/' + id + '-' + Date.now().toString(36) + '.jpg';
+    const { error } = await SB.storage.from('food-photos').upload(path, st.blob, { contentType: 'image/jpeg', upsert: false });
+    if (error) throw new Error('Không tải ảnh lên được: ' + error.message + '. Đã chạy lại file schema.sql chưa?');
+    delImg(old);
+    return SB.storage.from('food-photos').getPublicUrl(path).data.publicUrl;
+  }
+  if (st.removed) { delImg(old); return ''; }
+  return st.url || '';
+}
+const microGrid = m => [['carb', 'Đường bột'], ['', 'Khác'], ['vit', 'Vitamin'], ['min', 'Khoáng chất']].map(([g, n]) =>
+  `<h3 style="margin-top:14px">${n}</h3><div class="grid2">${MICRO.filter(x => x[3] === g).map(([id, nm, u]) => `<div class="f" style="margin-top:8px"><label for="m-${id}">${nm} (${u})</label><input id="m-${id}" inputmode="decimal" value="${m?.[id] != null ? iv(m[id]) : ''}"></div>`).join('')}</div>`).join('');
+
 function foodForm(f) {
   const e = f || { name: '', unit: 'g', kcal: '', p: '', c: '', f: '', sv: null };
+  const st = { blob: null, url: e.img || '', removed: false };
   const el = sheet(`${hd(f ? 'Sửa thực phẩm' : 'Tạo thực phẩm')}
+    ${imgPickHtml(st)}
     <div class="f"><label for="fn">Tên thực phẩm</label><input id="fn" value="${esc(e.name)}" placeholder="Ví dụ: Bánh mì đen"></div>
     <div class="f"><label>Giá trị dinh dưỡng trên 100</label><div class="seg">${['g', 'ml'].map(u => `<button class="pill ${e.unit === u ? 'on' : ''}" data-u="${u}">100 ${u}</button>`).join('')}</div></div>
     <div class="grid4" style="margin-top:12px">${[['fk', 'Calo', e.kcal], ['fp', 'Đạm', e.p], ['fc', 'Bột', e.c], ['ff', 'Béo', e.f]].map(([id, n, v]) => `<div class="f" style="margin:0"><label for="${id}">${n}</label><input id="${id}" inputmode="decimal" value="${v === '' ? '' : iv(v)}"></div>`).join('')}</div>
     <div class="small mute" id="khint" style="margin-top:6px"></div>
     <div class="f"><label>Khẩu phần thường dùng (không bắt buộc)</label><div class="grid2"><input id="sn" placeholder="Ví dụ: Lát, Quả, Chén" value="${esc(e.sv?.n || '')}"><input id="sg" inputmode="decimal" placeholder="Bao nhiêu g/ml" value="${e.sv ? iv(e.sv.g) : ''}"></div></div>
-    <details class="more" ${e.m && Object.keys(e.m).length ? 'open' : ''}><summary>Chất xơ, đường, vitamin, khoáng chất (không bắt buộc)</summary>
-      <div class="grid2">${MICRO.map(([id, n, u]) => `<div class="f" style="margin-top:8px"><label for="m-${id}">${n} (${u})</label><input id="m-${id}" inputmode="decimal" value="${e.m?.[id] != null ? iv(e.m[id]) : ''}"></div>`).join('')}</div>
-    </details>
+    <details class="more" ${e.m && Object.keys(e.m).length ? 'open' : ''}><summary>Chất xơ, đường, vitamin, khoáng chất (không bắt buộc)</summary>${microGrid(e.m)}</details>
     <div class="note">Đọc số liệu trên nhãn sản phẩm hoặc bảng thành phần dinh dưỡng. Bỏ trống Calo thì app tự tính từ đạm, bột, béo.</div>
     <div class="row" style="margin-top:16px">${f ? '<button class="btn danger" id="del">Xóa</button>' : ''}<button class="btn grow" id="ok">${f ? 'Lưu' : 'Tạo thực phẩm'}</button></div>`);
+  bindImg(el, st);
   let unit = e.unit;
   el.querySelectorAll('[data-u]').forEach(b => b.addEventListener('click', () => { unit = b.dataset.u; el.querySelectorAll('[data-u]').forEach(x => x.classList.toggle('on', x === b)); }));
   const hint = () => { const k = 4 * num(el.querySelector('#fp').value) + 4 * num(el.querySelector('#fc').value) + 9 * num(el.querySelector('#ff').value); el.querySelector('#khint').textContent = k ? 'Tính từ macro: khoảng ' + f0(k) + ' kcal' : ''; };
   el.querySelectorAll('.grid4 input').forEach(i => i.addEventListener('input', hint)); hint();
-  el.querySelector('#ok').addEventListener('click', () => {
+  el.querySelector('#ok').addEventListener('click', async ev => {
     const name = el.querySelector('#fn').value.trim(); if (!name) { toast('Nhập tên thực phẩm'); return; }
-    const p = num(el.querySelector('#fp').value), c = num(el.querySelector('#fc').value), ff = num(el.querySelector('#ff').value);
-    const kcal = el.querySelector('#fk').value.trim() ? num(el.querySelector('#fk').value) : 4 * p + 4 * c + 9 * ff;
-    const sn = el.querySelector('#sn').value.trim(), sg = num(el.querySelector('#sg').value);
-    const m = {}; for (const [id] of MICRO) { const raw = el.querySelector('#m-' + id).value.trim(); if (raw !== '') m[id] = num(raw); }
-    const obj = { id: f?.id || uid(), name, unit, kcal, p, c, f: ff, m, sv: sn && sg > 0 ? { n: sn, g: sg } : null, type: 'food' };
-    if (f) S.foods.items = S.foods.items.map(x => x.id === f.id ? obj : x); else S.foods.items.push(obj);
-    save('foods'); toast(f ? 'Đã lưu' : 'Đã tạo ' + name); detailSheet(obj);
+    const btn = ev.currentTarget; btn.disabled = true;
+    try {
+      const p = num(el.querySelector('#fp').value), c = num(el.querySelector('#fc').value), ff = num(el.querySelector('#ff').value);
+      const kcal = el.querySelector('#fk').value.trim() ? num(el.querySelector('#fk').value) : 4 * p + 4 * c + 9 * ff;
+      const sn = el.querySelector('#sn').value.trim(), sg = num(el.querySelector('#sg').value);
+      const m = {}; for (const [id] of MICRO) { const raw = el.querySelector('#m-' + id).value.trim(); if (raw !== '') m[id] = num(raw); }
+      const id = f?.id || uid(), img = await commitImg(st, f?.img, id);
+      const obj = { id, name, unit, kcal, p, c, f: ff, m, img, sv: sn && sg > 0 ? { n: sn, g: sg } : null, type: 'food' };
+      if (f) S.foods.items = S.foods.items.map(x => x.id === f.id ? obj : x); else S.foods.items.push(obj);
+      save('foods'); toast(f ? 'Đã lưu' : 'Đã tạo ' + name); detailSheet(obj);
+    } catch (err) { btn.disabled = false; toast(err.message || 'Chưa lưu được'); }
   });
   el.querySelector('#del')?.addEventListener('click', () => delFood(f));
 }
 function delFood(f) {
+  delImg(f.img);
   S.foods.items = S.foods.items.filter(x => x.id !== f.id);
   S.foods.fav = S.foods.fav.filter(x => x !== f.id); S.foods.recent = S.foods.recent.filter(x => x !== f.id);
   save('foods'); closeSheet(); render(); toast('Đã xóa ' + f.name + '. Các món đã ghi trong nhật ký vẫn giữ nguyên.');
 }
 function recipeForm(r) {
-  let ings = r ? r.ing.map(x => ({ ...x })) : [], servings = r ? r.servings : 1, cooked = r ? r.cooked : 0;
-  const el = sheet(`${hd(r ? 'Sửa công thức' : 'Tạo công thức')}
-    <div class="f"><label for="rn">Tên món</label><input id="rn" value="${esc(r?.name || '')}" placeholder="Ví dụ: Cơm gà nướng + ốp la"></div>
-    <div class="f"><label>Nguyên liệu</label><div class="search"><input id="rq" placeholder="Tìm trong thư viện để thêm…" autocomplete="off"></div><div id="rhits"></div></div>
-    <div id="ings" style="margin-top:8px"></div>
-    <div class="grid2" style="margin-top:4px">
-      <div class="f"><label for="rs">Chia thành mấy khẩu phần</label><input id="rs" inputmode="decimal" value="${iv(servings)}"></div>
-      <div class="f"><label for="rw">Khối lượng sau nấu (g)</label><input id="rw" inputmode="decimal" placeholder="Tự tính" value="${cooked ? iv(cooked) : ''}"></div>
-    </div>
-    <div class="preview" id="rpv"></div><div class="small mute" style="margin-top:6px;text-align:center">Cho 1 khẩu phần</div>
-    <div class="row" style="margin-top:16px">${r ? '<button class="btn danger" id="del">Xóa</button>' : ''}<button class="btn grow" id="ok">${r ? 'Lưu công thức' : 'Tạo công thức'}</button></div>`);
+  let ings = r ? r.ing.map(x => ({ ...x })) : [], open = false;
+  const st = { blob: null, url: r?.img || '', removed: false };
+  const el = sheet(`<div class="hd"><button class="icon" data-act="close" aria-label="Quay lại">${ICON.back}</button><h2 class="grow" style="text-align:center">${r ? 'Sửa công thức' : 'Tạo mới công thức'}</h2><span style="width:44px"></span></div>
+    ${imgPickHtml(st)}
+    <label class="fline"><span>Tên món ăn</span><input id="rn" value="${esc(r?.name || '')}" placeholder="Granola sữa chua trái cây" autocomplete="off"></label>
+    <p class="small" style="margin:20px 0 0">* Giá trị dinh dưỡng được quy đổi cho 1 khẩu phần.</p>
+    <div class="dmac" id="dmac"></div>
+    <button class="ntoggle" id="ntg" aria-expanded="false">Hiển thị giá trị dinh dưỡng ${ICON.down}</button>
+    <div id="ntab" class="ntab" hidden></div>
+    <h2 style="margin-top:28px">Nguyên liệu của công thức này</h2>
+    <p class="mute" style="margin:4px 0 0">Nhập nguyên liệu cho món ăn mà bạn tạo mới</p>
+    <div class="between" style="margin-top:18px"><span style="font-size:17px">Khẩu phần</span>
+      <div class="stepper"><button type="button" class="step" id="sm" aria-label="Giảm khẩu phần">−</button><input id="rs" inputmode="decimal" value="${iv(r ? r.servings : 1)}" aria-label="Số khẩu phần"><button type="button" class="step on" id="sp" aria-label="Tăng khẩu phần">+</button></div></div>
+    <div id="ings" style="margin-top:6px"></div>
+    <button type="button" class="addlink" id="addb">+ Thêm</button>
+    <div id="apanel" hidden><div class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="rq" placeholder="Tìm trong thư viện thực phẩm…" autocomplete="off"></div><div id="rhits"></div></div>
+    <div class="f"><label for="rw">Khối lượng sau nấu (g), không bắt buộc</label><input id="rw" inputmode="decimal" placeholder="Bỏ trống: tính theo tổng nguyên liệu" value="${r?.cooked ? iv(r.cooked) : ''}"></div>
+    <button class="btn wide" id="ok" style="margin-top:22px">Lưu công thức</button>
+    ${r ? '<button class="btn danger wide" id="del" style="margin-top:10px">Xóa công thức</button>' : ''}`, { full: true });
+  bindImg(el, st);
+  const rs = el.querySelector('#rs'), rn = el.querySelector('#rn'), ok = el.querySelector('#ok');
+  const servings = () => Math.max(0.1, num(rs.value) || 1);
   const sum = () => ings.reduce((a, i) => { const f = food(i.id); if (!f) return a; const v = per(f, i.g); a.kcal += v.kcal; a.p += v.p; a.c += v.c; a.f += v.f; a.g += i.g; for (const k in v.m) a.m[k] = (a.m[k] || 0) + v.m[k]; return a; }, { kcal: 0, p: 0, c: 0, f: 0, g: 0, m: {} });
-  const paint = () => {
-    el.querySelector('#ings').innerHTML = ings.length ? ings.map((i, k) => { const f = food(i.id); return `<div class="ing"><div class="grow"><div class="nm">${esc(f?.name || 'Đã xóa')}</div><div class="small mute">${f ? f0(per(f, i.g).kcal) + ' kcal' : ''}</div></div><input inputmode="decimal" data-k="${k}" value="${iv(i.g)}" aria-label="Số ${esc(f?.unit || 'g')}"><span class="small mute">${esc(f?.unit || 'g')}</span><button class="icon" data-rm="${k}" aria-label="Bỏ" style="width:36px;height:36px">${ICON.close}</button></div>`; }).join('') : '<div class="small mute">Chưa có nguyên liệu.</div>';
-    el.querySelectorAll('.ing input').forEach(i => i.addEventListener('input', () => { ings[i.dataset.k].g = num(i.value); totals2(); }));
-    el.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => { ings.splice(+b.dataset.rm, 1); paint(); }));
-    totals2();
+  const one = () => { const t = sum(), k = 1 / servings(); return { kcal: t.kcal * k, p: t.p * k, c: t.c * k, f: t.f * k, m: Object.fromEntries(Object.entries(t.m).map(([a, b]) => [a, b * k])) }; };
+  const valid = () => { ok.disabled = !(rn.value.trim() && ings.length && ings.every(i => i.g > 0)); };
+  const paintTotals = () => {
+    const v = one(), g = macroRing(v);
+    el.querySelector('#dmac').innerHTML = `<div class="dring">${g.svg}<div class="mid"><b class="num">${f0(v.kcal)}</b><span>kcal</span></div></div>`
+      + [['pro', 'Chất đạm', v.p], ['carb', 'Đường bột', v.c], ['fat', 'Chất béo', v.f]].map(([k, n, x], i) => `<div class="dcol"><span class="pct c-${k}">${g.pct[i]}%</span><b class="num">${f1(x)} g</b><span class="lbl">${ICON[k]} ${n}</span></div>`).join('');
+    if (open) el.querySelector('#ntab').innerHTML = nutriTable(v);
+    valid();
   };
-  const totals2 = () => { const t = sum(), s = Math.max(1e-9, num(el.querySelector('#rs').value) || 1); el.querySelector('#rpv').innerHTML = `<div><b class="num">${f0(t.kcal / s)}</b><span>kcal</span></div><div><b class="num">${f1(t.p / s)}</b><span>Đạm (g)</span></div><div><b class="num">${f1(t.c / s)}</b><span>Bột (g)</span></div><div><b class="num">${f1(t.f / s)}</b><span>Béo (g)</span></div>`; };
-  const rq = el.querySelector('#rq'), hits = el.querySelector('#rhits');
-  rq.addEventListener('input', () => {
+  const paintIngs = () => {
+    el.querySelector('#ings').innerHTML = ings.map((i, k) => { const f = food(i.id); return `<div class="ing"><div class="grow"><div class="nm">${esc(f?.name || 'Đã xóa')}</div><div class="small mute">${f ? f0(per(f, i.g).kcal) + ' kcal' : ''}</div></div><input inputmode="decimal" data-k="${k}" value="${iv(i.g)}" aria-label="Số ${esc(f?.unit || 'g')}"><span class="small mute">${esc(f?.unit || 'g')}</span><button type="button" class="icon" data-rm="${k}" aria-label="Bỏ nguyên liệu" style="width:36px;height:36px">${ICON.close}</button></div>`; }).join('');
+    el.querySelectorAll('.ing input').forEach(i => i.addEventListener('input', () => { ings[i.dataset.k].g = num(i.value); paintTotals(); }));
+    el.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => { ings.splice(+b.dataset.rm, 1); paintIngs(); }));
+    paintTotals();
+  };
+  const hits = el.querySelector('#rhits'), rq = el.querySelector('#rq');
+  const paintHits = () => {
     const q = fold(rq.value.trim());
-    const list = q ? S.foods.items.filter(f => f.type === 'food' && fold(f.name).includes(q)).slice(0, 6) : [];
-    hits.innerHTML = list.map(f => `<button class="item" style="width:100%;text-align:left" data-h="${f.id}"><div class="grow"><div class="nm">${esc(f.name)}</div><div class="small mute">${f0(f.kcal)} kcal / 100 ${esc(f.unit)}</div></div>${ICON.plus}</button>`).join('');
-    hits.querySelectorAll('[data-h]').forEach(b => b.addEventListener('click', () => { const f = food(b.dataset.h); ings.push({ id: f.id, g: f.sv ? f.sv.g : 100 }); rq.value = ''; hits.innerHTML = ''; paint(); }));
-  });
-  el.querySelector('#rs').addEventListener('input', totals2);
-  el.querySelector('#ok').addEventListener('click', () => {
-    const name = el.querySelector('#rn').value.trim(); if (!name) { toast('Nhập tên món'); return; }
-    if (!ings.length) { toast('Thêm ít nhất 1 nguyên liệu'); return; }
-    const t = sum(); servings = num(el.querySelector('#rs').value) || 1; cooked = num(el.querySelector('#rw').value);
-    const W = cooked > 0 ? cooked : t.g; if (W <= 0) { toast('Khối lượng nguyên liệu phải lớn hơn 0'); return; }
-    const obj = { id: r?.id || uid(), name, unit: 'g', type: 'recipe', ing: ings, servings, cooked,
-      kcal: t.kcal / W * 100, p: t.p / W * 100, c: t.c / W * 100, f: t.f / W * 100, m: Object.fromEntries(Object.entries(t.m).map(([k, x]) => [k, x / W * 100])), sv: { n: 'Khẩu phần', g: W / servings } };
-    if (r) S.foods.items = S.foods.items.map(x => x.id === r.id ? obj : x); else S.foods.items.push(obj);
-    save('foods'); toast(r ? 'Đã lưu công thức' : 'Đã tạo ' + name); detailSheet(obj);
+    const list = (q ? S.foods.items.filter(f => fold(f.name).includes(q)) : S.foods.recent.map(food).filter(Boolean)).filter(f => f.id !== r?.id).slice(0, 8);
+    hits.innerHTML = list.length ? list.map(f => `<button type="button" class="item" style="width:100%;text-align:left" data-h="${f.id}">${thumb(f)}<div class="grow"><div class="nm">${esc(f.name)}</div><div class="small mute">${f0(f.kcal)} kcal / 100 ${esc(f.unit)}</div></div>${ICON.plus}</button>`).join('') : `<div class="empty">${q ? 'Không tìm thấy trong thư viện. Tạo thực phẩm trước rồi quay lại thêm.' : 'Gõ tên để tìm nguyên liệu.'}</div>`;
+    hits.querySelectorAll('[data-h]').forEach(b => b.addEventListener('click', () => {
+      const f = food(b.dataset.h); ings.push({ id: f.id, g: f.sv ? f.sv.g : 100 });
+      rq.value = ''; el.querySelector('#apanel').hidden = true; paintIngs();
+    }));
+  };
+  el.querySelector('#addb').addEventListener('click', () => { const p = el.querySelector('#apanel'); p.hidden = !p.hidden; if (!p.hidden) { paintHits(); rq.focus(); } });
+  rq.addEventListener('input', paintHits);
+  rn.addEventListener('input', valid);
+  rs.addEventListener('input', paintTotals);
+  el.querySelector('#sm').addEventListener('click', () => { rs.value = iv(Math.max(1, Math.round(servings()) - 1)); paintTotals(); });
+  el.querySelector('#sp').addEventListener('click', () => { rs.value = iv(Math.round(servings()) + 1); paintTotals(); });
+  el.querySelector('#ntg').addEventListener('click', e => { open = !open; el.querySelector('#ntab').hidden = !open; e.currentTarget.setAttribute('aria-expanded', open); e.currentTarget.classList.toggle('open', open); paintTotals(); });
+  ok.addEventListener('click', async () => {
+    const name = rn.value.trim(); if (!name || !ings.length) return;
+    const t = sum(), sv = servings(), cooked = num(el.querySelector('#rw').value), W = cooked > 0 ? cooked : t.g;
+    if (W <= 0) { toast('Khối lượng nguyên liệu phải lớn hơn 0'); return; }
+    ok.disabled = true; ok.textContent = 'Đang lưu…';
+    try {
+      const id = r?.id || uid(), img = await commitImg(st, r?.img, id);
+      const obj = { id, name, unit: 'g', type: 'recipe', ing: ings, servings: sv, cooked, img,
+        kcal: t.kcal / W * 100, p: t.p / W * 100, c: t.c / W * 100, f: t.f / W * 100, m: Object.fromEntries(Object.entries(t.m).map(([k, x]) => [k, x / W * 100])), sv: { n: 'Khẩu phần', g: W / sv } };
+      if (r) S.foods.items = S.foods.items.map(x => x.id === r.id ? obj : x); else S.foods.items.push(obj);
+      save('foods'); toast(r ? 'Đã lưu công thức' : 'Đã tạo ' + name); detailSheet(obj);
+    } catch (err) { ok.disabled = false; ok.textContent = 'Lưu công thức'; toast(err.message || 'Chưa lưu được'); }
   });
   el.querySelector('#del')?.addEventListener('click', () => delFood(r));
-  paint();
+  paintIngs();
 }
 function numSheet(title, label, val, unit, onOk) {
   const el = sheet(`${hd(title)}<div class="f"><label for="nv">${label}</label><input id="nv" inputmode="decimal" value="${val ? iv(val) : ''}"></div>${unit || ''}<button class="btn wide" id="ok" style="margin-top:16px">Lưu</button>`);

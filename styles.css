@@ -191,7 +191,7 @@ h1{font-size:28px}h2{font-size:20px}h3{font-size:16px}
 .mini4 span{display:block}
 .dots{display:flex;justify-content:center;gap:8px;margin-top:10px}
 .dots i{width:7px;height:7px;border-radius:50%;background:var(--s3)}.dots i.on{background:var(--gold)}
-.c-fib{background:var(--ok)}.c-sug{background:var(--clay)}.c-na{background:var(--mute)}
+.c-fib{background:var(--ok)}.c-sug{background:var(--clay)}.c-salt{background:var(--mute)}.c-water{background:var(--water)}
 .hrow{display:flex;align-items:center;gap:12px;margin-top:16px;scroll-margin-top:200px}
 .hchip{background:var(--s1);border-radius:99px;padding:10px 14px;font-size:14px;flex:none}
 .hline{flex:1;height:1px;background:var(--line)}
@@ -232,3 +232,23 @@ h1{font-size:28px}h2{font-size:20px}h3{font-size:16px}
 details.more{margin-top:14px;background:var(--s1);border-radius:14px;padding:12px 14px}
 details.more summary{cursor:pointer;font-weight:600;color:var(--gold2);min-height:28px}
 details.more input{background:var(--s2)}
+
+/* ---------- ảnh món, trang toàn màn hình, tạo công thức ---------- */
+.thumb{overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.sheet.full{max-width:520px;height:100dvh;max-height:100dvh;border-radius:0;padding-top:calc(8px + env(safe-area-inset-top))}
+@media (min-width:700px){.sheet.full{border-radius:0;margin:0}}
+.imgpick{display:grid;justify-items:center;gap:4px;margin-top:6px}
+.imgbox{width:150px;height:150px;border-radius:26px;background:var(--s1);display:grid;place-items:center;color:var(--dim);overflow:hidden}
+.imgbox img{width:100%;height:100%;object-fit:cover;display:block}
+.addlink{color:var(--gold2);font-weight:700;min-height:44px;padding:0 10px}
+.addlink.dim{color:var(--mute);font-weight:500}
+.fline{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding:16px 0;margin-top:12px}
+.fline span{font-size:17px;flex:none}
+.fline input{flex:1;text-align:right;border:0;background:none;font-size:17px;outline:none;min-height:36px}
+.stepper{display:flex;align-items:center;border:1px solid var(--line);border-radius:99px;padding:5px}
+.step{width:44px;height:44px;border-radius:50%;background:var(--s2);font-size:24px;line-height:1;display:grid;place-items:center;color:var(--ink)}
+.step.on{background:var(--gold);color:#241a0c}
+.stepper input{width:56px;text-align:center;border:0;background:none;font-size:18px;font-weight:700;outline:none}
+#ings .ing{border-top:1px solid var(--line)}
+.btn.danger.wide{background:none}
