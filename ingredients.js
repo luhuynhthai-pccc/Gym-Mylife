@@ -203,7 +203,7 @@ for (const w of CAT_W) CAT.unshift({ id: slugId(w.name), type: 'food', src: 'W',
 const CAT_IMG = {
   'Củ khoai lang, ruột vàng, luộc': 'khoai', 'Quả ổi ruột trắng (nguyên trái)': 'oi', 'Bắp cải trắng': 'bapcai',
   'Phở gà': 'pho', 'Cơm gà Hội An': 'com', 'Sữa chua vị tự nhiên TH True Yogurt': 'th',
-  'Nước tăng lực hương dâu Sting (Sting)': 'sting', 'Cà phê sữa đá': 'ca-phe-sua-da', 'Trứng gà công nghiệp, ốp la': 'trung-op-la'
+  'Nước tăng lực hương dâu Sting (Sting)': 'sting', 'Cà phê sữa đá': 'ca-phe-sua-da', 'Trứng gà công nghiệp, ốp la': 'trung-op-la', 'Cơm gà nướng + ốp la': 'com-ga-nuong-op-la'
 };
 for (const x of CAT) if (CAT_IMG[x.name]) x.img = 'img/' + CAT_IMG[x.name] + '.jpg';
 const CATMAP = Object.fromEntries(CAT.map(x => [x.id, x]));
