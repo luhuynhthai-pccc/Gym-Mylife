@@ -177,6 +177,9 @@ const CAT_W = [
 ,
   { name: 'Phở gà', unit: 'g', kcal: 97.2, p: 4.68, c: 14.18, f: 2.44, sv: { n: 'Tô', g: 500 }, cat: 'dish',
     m: { fib: 0.06, sug: 0.32, chol: 11.3, salt: 1.56, vA: 21.24, vB1: 0.04, vB12: 0.06, vB2: 0.08, vB5: 0.12, vB6: 0.06, vC: 3.18, vE: 0.04, vH: 0.02, vK: 6.76, vPP: 1.18, bca: 66.14, ca: 13.94, cu: 0.0139, fol: 1.84, fe: 0.44, mgm: 5.6, mn: 0.04, p: 55.64, kal: 51.94, se: 2.2, zn: 0.28 } }
+,
+  { name: 'Cơm gà chặt Hội An', unit: 'g', kcal: 136.0, p: 7.85, c: 16.25, f: 4.425, sv: { n: 'Phần', g: 400 }, cat: 'dish',
+    m: { fib: 0.25, sug: 0.325, chol: 22.5, salt: 0.125, vA: 36.1, vB1: 0.075, vB12: 0.1, vB2: 0.05, vB5: 0.45, vB6: 0.15, vC: 2.225, vE: 0.1, vH: 0.65, vK: 0.5, vPP: 2.775, bca: 0.85, ca: 13.625, cu: 0.0678, fol: 5.45, fe: 0.85, mgm: 13.9, mn: 0.225, p: 86.575, kal: 132.775, se: 10.9, zn: 0.85 } }
 ];
 for (const w of CAT_W) CAT.unshift({ id: slugId(w.name), type: 'food', src: 'W', ...w });
 const CATMAP = Object.fromEntries(CAT.map(x => [x.id, x]));
