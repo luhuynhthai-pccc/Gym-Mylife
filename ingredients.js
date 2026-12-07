@@ -212,12 +212,15 @@ const CAT_W = [
 ,
   { name: 'Sữa tươi tiệt trùng ít đường Dalatmilk (DaLat milk)', unit: 'ml', kcal: 72.7778, p: 3.0, c: 7.1111, f: 3.6111, sv: { n: 'Hộp', g: 180 }, cat: 'dairy',
     m: { sug: 7.1111, ca: 0.1111 } }
+,
+  { name: 'Phở thập cẩm (ước tính, tô 45k)', unit: 'g', kcal: 73.6, p: 5.1, c: 8.6, f: 2.0, sv: { n: 'Tô (bánh phở nhiều, gà xé, nạm, sụn, tái, bò viên)', g: 815 }, cat: 'dish', src: 'T',
+    m: { fib: 0.25, salt: 0.55 } }
 ];
 for (const w of CAT_W) CAT.unshift({ id: slugId(w.name), type: 'food', src: 'W', ...w });
 /* Ảnh món (cắt từ app Wao, lưu trong thư mục img/) — gắn theo tên món */
 const CAT_IMG = {
   'Củ khoai lang, ruột vàng, luộc': 'khoai', 'Quả ổi ruột trắng (nguyên trái)': 'oi', 'Bắp cải trắng': 'bapcai',
-  'Phở gà': 'pho', 'Cơm gà Hội An': 'com', 'Sữa chua vị tự nhiên TH True Yogurt': 'th',
+  'Phở gà': 'pho', 'Phở thập cẩm (ước tính, tô 45k)': 'pho', 'Cơm gà Hội An': 'com', 'Sữa chua vị tự nhiên TH True Yogurt': 'th',
   'Nước tăng lực hương dâu Sting (Sting)': 'sting', 'Cà phê sữa đá': 'ca-phe-sua-da', 'Thịt ức gà xào sả ớt': 'uc-ga-xao-sa-ot', 'Bánh mì Sandwich lát': 'banh-mi-lat', 'Quả chuối già': 'chuoi', 'Sữa tươi tiệt trùng ít đường Dalatmilk (DaLat milk)': 'dalatmilk', 'Trứng gà công nghiệp, ốp la': 'trung-op-la', 'Cơm gà nướng + ốp la': 'com-ga-nuong-op-la', 'Cơm đùi gà góc tư nướng + ốp la (ước tính)': 'com-ga-nuong-op-la'
 };
 for (const x of CAT) if (CAT_IMG[x.name]) x.img = 'img/' + CAT_IMG[x.name] + '.jpg';
