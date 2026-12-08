@@ -217,7 +217,7 @@ const CAT_W = [
     m: { fib: 0.25, salt: 0.55 } }
 ,
   { name: 'Nước ép ổi (ước tính, ly L)', unit: 'ml', kcal: 55, p: 0.4, c: 13, f: 0.1, sv: { n: 'Ly L (~500 ml)', g: 500 }, cat: 'drink', src: 'T',
-    m: { fib: 0.6, sug: 11 } }
+    m: { fib: 0.6, sug: 11, vA: 8, vB5: 0.1, vB9: 12, vC: 57, vE: 0.2, vK: 0.7, vPP: 0.3, bca: 94, ca: 5, cu: 0.01, fol: 12, fe: 0.1, lyc: 1300, mgm: 5, mn: 0.05, p: 10, kal: 104, se: 0.15, zn: 0.2 } }
 ];
 for (const w of CAT_W) CAT.unshift({ id: slugId(w.name), type: 'food', src: 'W', ...w });
 /* Ảnh món (cắt từ app Wao, lưu trong thư mục img/) — gắn theo tên món */
