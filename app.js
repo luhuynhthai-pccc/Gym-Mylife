@@ -806,7 +806,7 @@ function dayReport() {
     <div class="rkcal num">${f0(t.kcal)}<small> / ${f0(g.kcal)} kcal</small></div>
     <div class="rbar"><i style="width:${pct}%"></i></div></div>
   <div class="card"><h2>Đạm, bột, béo hôm nay</h2><div style="margin-top:14px">${macroBars(t, g)}</div></div>
-  ${es.length ? `<div class="card"><div class="between"><h2>Đề xuất cuối ngày</h2></div><div class="sug">${suggestions(t, g).map(([k, tx]) => k === '•' ? `<div class="sg2">${esc(tx)}</div>` : `<div class="sg"><b>${k}</b><span>${esc(tx)}</span></div>`).join('')}</div></div>` : ''}
+  ${es.length ? `<div class="card"><div class="between"><h2>Đề xuất cuối ngày</h2><button class="pill" data-act="askai">Hỏi Claude</button></div><div class="sug">${suggestions(t, g).map(([k, tx]) => k === '•' ? `<div class="sg2">${esc(tx)}</div>` : `<div class="sg"><b>${k}</b><span>${esc(tx)}</span></div>`).join('')}</div></div>` : ''}
   <div class="card"><div class="between"><h2>Món đóng góp nhiều nhất</h2></div>
     <div class="seg" style="margin:12px 0">${Object.entries(NUT).map(([k, [n]]) => `<button class="pill ${RV.nut === k ? 'on' : ''}" data-act="rnut" data-v="${k}">${n}</button>`).join('')}</div>
     ${top.length ? top.map(x => `<div class="ent">${thumb({ name: x.name, img: food(x.foodId)?.img })}<div class="grow"><div class="nm">${esc(x.name)}</div></div><b class="num">${f1(x.v)} g</b></div>`).join('') : '<p class="mute small">Chưa có món nào trong ngày này.</p>'}</div>
@@ -1113,6 +1113,18 @@ document.addEventListener('click', e => {
   else if (act === 'rshift') { const n = addDays(RV.d, +a.dataset.v); if (n <= today()) { RV.d = n; render(); } }
   else if (act === 'rnut') { RV.nut = a.dataset.v; render(); }
   else if (act === 'ropen') { RV.open = !RV.open; render(); }
+  else if (act === 'askai') {
+    const g = T(), t = totals(RV.d), es = day(RV.d).entries;
+    const mc = (id, n, u) => t.m[id] == null ? null : `${n} ${f1(t.m[id])}/${f1(RDA[id])} ${u}`;
+    const txt = [
+      `Tổng kết ngày ${dateLabel(RV.d)} (cân nặng ${f1(curW())} kg, mục tiêu đạm 1,8 g/kg).`,
+      `Calo ${f0(t.kcal)}/${f0(g.kcal)} kcal; đạm ${f0(t.p)}/${f0(g.p)} g; bột ${f0(t.c)}/${f0(g.c)} g; béo ${f0(t.f)}/${f0(g.f)} g.`,
+      [mc('fib', 'Chất xơ', 'g'), mc('sug', 'Đường', 'g'), mc('salt', 'Muối', 'g'), mc('chol', 'Cholesterol', 'mg'), mc('vC', 'Vitamin C', 'mg'), mc('ca', 'Canxi', 'mg'), mc('fe', 'Sắt', 'mg'), mc('kal', 'Kali', 'mg')].filter(Boolean).join('; ') + '.',
+      'Đã ăn: ' + es.map(e => `${hourOf(e)}h ${e.name}`).join('; ') + '.',
+      'Đề xuất ngắn gọn: còn thiếu chất gì, bữa tiếp theo nên bổ sung gì (ưu tiên tiện lợi, dân văn phòng).'
+    ].join('\n');
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Đã copy, dán vào chat Claude'), () => { prompt('Copy đoạn này:', txt); });
+  }
   else if (act === 'wshift') { RV.wk = Math.min(0, RV.wk + +a.dataset.v); render(); }
   else if (act === 'wrange') { RV.wr = +a.dataset.v; render(); }
   else if (act === 'wmode') { RV.wm = a.dataset.v; render(); }
