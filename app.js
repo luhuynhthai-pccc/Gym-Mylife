@@ -233,7 +233,7 @@ function weekStrip() {
   return SEL === t ? h : h + `<div style="text-align:center;margin-top:8px"><button class="pill" data-act="sel" data-d="${t}">Về hôm nay</button></div>`;
 }
 function macroBars(t, g) {
-  return `<div class="macros">${[['pro', 'Chất đạm', t.p, g.p], ['carb', 'Đường bột', t.c, g.c], ['fat', 'Chất béo', t.f, g.f]].map(([k, n, v, m]) =>
+  return `<div class="macros">${[['pro', 'Protein', t.p, g.p], ['carb', 'Carb', t.c, g.c], ['fib', 'Chất xơ', t.m.fib || 0, RDA.fib], ['fat', 'Fat', t.f, g.f]].map(([k, n, v, m]) =>
     `<div class="mac"><div class="lbl"><span class="dot c-${k}"></span>${n}</div><div class="bar"><i class="c-${k}" style="width:${Math.min(100, m ? v / m * 100 : 0)}%"></i></div><div class="v num">${f0(v)}<small> / ${f0(m)} g</small></div></div>`).join('')}</div>`;
 }
 function homeView() {
@@ -332,8 +332,8 @@ function drawWeight() {
 let LOGSCROLL = true;
 function logView() {
   const g = T(), t = totals(SEL), dd = day(SEL);
-  const pg1 = [['kcal', t.kcal, g.kcal], ['pro', t.p, g.p], ['carb', t.c, g.c], ['fat', t.f, g.f]];
-  const pg2 = [['fib', 'Chất xơ', t.m.fib || 0, Math.round(g.kcal / 1000 * 14), 'g'], ['sug', 'Đường', t.m.sug || 0, Math.round(g.kcal * 0.1 / 4), 'g'],
+  const pg1 = [['pro', 'Protein', t.p, g.p, 'g'], ['carb', 'Carb', t.c, g.c, 'g'], ['fib', 'Chất xơ', t.m.fib || 0, RDA.fib, 'g'], ['fat', 'Fat', t.f, g.f, 'g']];
+  const pg2 = [['kcal', 'Calo', t.kcal, g.kcal, 'kcal'], ['sug', 'Đường', t.m.sug || 0, Math.round(g.kcal * 0.1 / 4), 'g'],
     ['salt', 'Muối', t.m.salt || 0, 5, 'g'], ['water', 'Nước', dd.water, waterGoal(), 'ml']];
   const hrs = [...new Set([...HOURS, ...dd.entries.map(hourOf)])].sort((a, b) => a - b);
   const bar = (k, v, m) => `<div class="bar"><i class="c-${k}" style="width:${Math.min(100, m ? v / m * 100 : 0)}%"></i></div>`;
@@ -345,7 +345,7 @@ function logView() {
       <button class="icon" data-act="shift" data-v="1" aria-label="Ngày sau">${ICON.next}</button>
     </div>
     <div class="pager" id="pager">
-      <div class="mini4">${pg1.map(([k, v, m]) => `<div><span class="num">${ICON[k]} ${f0(v)} / ${f0(m)}</span>${bar(k, v, m)}</div>`).join('')}</div>
+      <div class="mini4 pg2">${pg1.map(([k, n, v, m, u]) => `<div><span>${n}</span><span class="num mute">${f0(v)} / ${f0(m)} ${u}</span>${bar(k, v, m)}</div>`).join('')}</div>
       <div class="mini4 pg2">${pg2.map(([k, n, v, m, u]) => `<div><span>${n}</span><span class="num mute">${f0(v)} / ${f0(m)} ${u}</span>${bar(k, v, m)}</div>`).join('')}</div>
     </div>
     <div class="dots"><i class="on"></i><i></i></div>
@@ -481,7 +481,7 @@ function detailSheet(f, entry) {
     const g = grams(), v = per(f, g), r = macroRing(v);
     el.querySelector('#dq').textContent = (mode === 'sv' ? iv(num(qn.value)) + ' ' + sv.n + ' • ' : '') + f1(g) + ' ' + f.unit;
     el.querySelector('#dmac').innerHTML = `<div class="dring">${r.svg}<div class="mid"><b class="num">${f0(v.kcal)}</b><span>kcal</span></div></div>`
-      + [['pro', 'Chất đạm', v.p], ['carb', 'Đường bột', v.c], ['fat', 'Chất béo', v.f]].map(([k, n, x], i) => `<div class="dcol"><span class="pct c-${k}">${r.pct[i]}%</span><b class="num">${f1(x)} g</b><span class="lbl">${ICON[k]} ${n}</span></div>`).join('');
+      + [['pro', 'Protein', v.p], ['carb', 'Carb', v.c], ['fat', 'Fat', v.f]].map(([k, n, x], i) => `<div class="dcol"><span class="pct c-${k}">${r.pct[i]}%</span><b class="num">${f1(x)} g</b><span class="lbl">${ICON[k]} ${n}</span></div>`).join('');
     if (open) el.querySelector('#ntab').innerHTML = nutriTable(v);
   };
   qn.addEventListener('input', upd);
@@ -622,7 +622,7 @@ function recipeForm(r) {
   const paintTotals = () => {
     const v = one(), g = macroRing(v);
     el.querySelector('#dmac').innerHTML = `<div class="dring">${g.svg}<div class="mid"><b class="num">${f0(v.kcal)}</b><span>kcal</span></div></div>`
-      + [['pro', 'Chất đạm', v.p], ['carb', 'Đường bột', v.c], ['fat', 'Chất béo', v.f]].map(([k, n, x], i) => `<div class="dcol"><span class="pct c-${k}">${g.pct[i]}%</span><b class="num">${f1(x)} g</b><span class="lbl">${ICON[k]} ${n}</span></div>`).join('');
+      + [['pro', 'Protein', v.p], ['carb', 'Carb', v.c], ['fat', 'Fat', v.f]].map(([k, n, x], i) => `<div class="dcol"><span class="pct c-${k}">${g.pct[i]}%</span><b class="num">${f1(x)} g</b><span class="lbl">${ICON[k]} ${n}</span></div>`).join('');
     if (open) el.querySelector('#ntab').innerHTML = nutriTable(v);
     valid();
   };
@@ -796,7 +796,7 @@ function dayReport() {
   const isToday = d === today(), pct = g.kcal ? Math.min(100, t.kcal / g.kcal * 100) : 0;
   const tot = (n, v, m, u) => `<div class="rrow"><span>${n}</span><span class="num">${v == null ? '–' : f1(v)}</span><span class="num mute">${m == null ? '–' : f1(m) + ' ' + u}</span></div>`;
   const sub = grp => MICRO.filter(m => m[3] === grp).map(([id, n, u]) => `<div class="rrow sub"><span>${n}</span><span class="num">${t.m[id] == null ? '–' : f1(t.m[id])}</span><span class="num mute">${RDA[id] == null ? '–' : f1(RDA[id]) + ' ' + u}</span></div>`).join('');
-  const NUT = { p: ['Chất đạm', 'p'], c: ['Đường bột', 'c'], f: ['Chất béo', 'f'] };
+  const NUT = { p: ['Protein', 'p'], c: ['Carb', 'c'], f: ['Fat', 'f'] };
   const by = {};
   for (const e of es) { const k = e.foodId || e.name; (by[k] = by[k] || { name: e.name, foodId: e.foodId, v: 0 }).v += e[RV.nut]; }
   const top = Object.values(by).filter(x => x.v > 0).sort((x, y) => y.v - x.v).slice(0, 8);
@@ -805,14 +805,14 @@ function dayReport() {
   <div class="card"><div class="between"><span class="mute">Calo đã ăn</span><span class="small mute">${es.length} món</span></div>
     <div class="rkcal num">${f0(t.kcal)}<small> / ${f0(g.kcal)} kcal</small></div>
     <div class="rbar"><i style="width:${pct}%"></i></div></div>
-  <div class="card"><h2>Đạm, bột, béo hôm nay</h2><div style="margin-top:14px">${macroBars(t, g)}</div></div>
+  <div class="card"><h2>Protein, carb, chất xơ, fat hôm nay</h2><div style="margin-top:14px">${macroBars(t, g)}</div></div>
   ${es.length ? `<div class="card"><div class="between"><h2>Đề xuất cuối ngày</h2><button class="pill" data-act="askai">Hỏi Claude</button></div><div class="sug">${suggestions(t, g).map(([k, tx]) => k === '•' ? `<div class="sg2">${esc(tx)}</div>` : `<div class="sg"><b>${k}</b><span>${esc(tx)}</span></div>`).join('')}</div></div>` : ''}
   <div class="card"><div class="between"><h2>Món đóng góp nhiều nhất</h2></div>
     <div class="seg" style="margin:12px 0">${Object.entries(NUT).map(([k, [n]]) => `<button class="pill ${RV.nut === k ? 'on' : ''}" data-act="rnut" data-v="${k}">${n}</button>`).join('')}</div>
     ${top.length ? top.map(x => `<div class="ent">${thumb({ name: x.name, img: food(x.foodId)?.img })}<div class="grow"><div class="nm">${esc(x.name)}</div></div><b class="num">${f1(x.v)} g</b></div>`).join('') : '<p class="mute small">Chưa có món nào trong ngày này.</p>'}</div>
   <div class="card"><button class="pill" style="width:100%" data-act="ropen">${RV.open ? 'Ẩn' : 'So sánh các chỉ số khác'} ${RV.open ? '▴' : '▾'}</button>
     ${RV.open ? `<div class="rtab"><div class="rrow rh"><span></span><span>Tổng</span><span>Mục tiêu / Khuyến nghị</span></div>
-      ${tot('Năng lượng', t.kcal, g.kcal, 'kcal')}${tot('Đường bột (carb)', t.c, g.c, 'g')}${sub('carb')}${tot('Chất béo (fat)', t.f, g.f, 'g')}${tot('Chất đạm (protein)', t.p, g.p, 'g')}
+      ${tot('Năng lượng', t.kcal, g.kcal, 'kcal')}${tot('Carb', t.c, g.c, 'g')}${sub('carb')}${tot('Fat', t.f, g.f, 'g')}${tot('Protein', t.p, g.p, 'g')}
       ${MICRO.filter(m => !m[3]).map(([id, n, u]) => tot(n, t.m[id], RDA[id], u)).join('')}
       <div class="rrow rg"><span>Vitamin</span></div>${sub('vit')}<div class="rrow rg"><span>Khoáng chất</span></div>${sub('min')}</div>
       <p class="small mute" style="margin:10px 0 0">Dấu – là chưa có số liệu. Khuyến nghị theo bảng của app Wao.</p>` : ''}</div>`;
