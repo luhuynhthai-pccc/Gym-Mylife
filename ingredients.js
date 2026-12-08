@@ -217,7 +217,9 @@ const CAT_W = [
     m: { fib: 0.25, salt: 0.55 } }
 ,
   { name: 'Nước ép ổi (ước tính, ly L)', unit: 'ml', kcal: 55, p: 0.4, c: 13, f: 0.1, sv: { n: 'Ly L (~500 ml)', g: 500 }, cat: 'drink', src: 'T',
-    m: { fib: 0.6, sug: 11, vA: 8, vB5: 0.1, vB9: 12, vC: 57, vE: 0.2, vK: 0.7, vPP: 0.3, bca: 94, ca: 5, cu: 0.01, fol: 12, fe: 0.1, lyc: 1300, mgm: 5, mn: 0.05, p: 10, kal: 104, se: 0.15, zn: 0.2 } }
+    m: { fib: 0.6, sug: 11, vA: 8, vB5: 0.1, vB9: 12, vC: 57, vE: 0.2, vK: 0.7, vPP: 0.3, bca: 94, ca: 5, cu: 0.01, fol: 12, fe: 0.1, lyc: 1300, mgm: 5, mn: 0.05, p: 10, kal: 104, se: 0.15, zn: 0.2 } },
+  { name: 'Sinh tố bơ, có đường, có sữa đặc', unit: 'g', kcal: 84, p: 0.675, c: 12.575, f: 3.55, sv: { n: 'Ly', g: 400 }, cat: 'drink',
+    m: { fib: 1.825, sug: 10.375, salt: 0, vA: 3.95, vB1: 0.025, vB2: 0.05, vC: 5.525, vPP: 0.55, bca: 20.9, ca: 15.9, cu: 0.525, fe: 0.35, mgm: 0.95, p: 19.425, kal: 0.15, se: 0.05 } }
 
 ];
 for (const w of CAT_W) CAT.unshift({ id: slugId(w.name), type: 'food', src: 'W', ...w });
@@ -225,7 +227,7 @@ for (const w of CAT_W) CAT.unshift({ id: slugId(w.name), type: 'food', src: 'W',
 const CAT_IMG = {
   'Củ khoai lang, ruột vàng, luộc': 'khoai', 'Quả ổi ruột trắng (nguyên trái)': 'oi', 'Bắp cải trắng': 'bapcai',
   'Phở gà': 'pho', 'Phở thập cẩm (ước tính, tô 45k)': 'pho', 'Nước ép ổi (ước tính, ly L)': 'ep-oi', 'Bánh gạo vị ngọt dịu One One': 'banh-gao-one-one', 'Sữa chua có đường Nuti milk (NutiMilk)': 'nutimilk', 'Cơm gà Hội An': 'com', 'Sữa chua vị tự nhiên TH True Yogurt': 'th',
-  'Nước tăng lực hương dâu Sting (Sting)': 'sting', 'Cà phê sữa đá': 'ca-phe-sua-da', 'Thịt ức gà xào sả ớt': 'uc-ga-xao-sa-ot', 'Bánh mì Sandwich lát': 'banh-mi-lat', 'Quả chuối già': 'chuoi', 'Sữa tươi tiệt trùng ít đường Dalatmilk (DaLat milk)': 'dalatmilk', 'Trứng gà công nghiệp, ốp la': 'trung-op-la', 'Cơm gà nướng + ốp la': 'com-ga-nuong-op-la', 'Cơm đùi gà góc tư nướng + ốp la (ước tính)': 'com-ga-nuong-op-la'
+  'Nước tăng lực hương dâu Sting (Sting)': 'sting', 'Cà phê sữa đá': 'ca-phe-sua-da', 'Thịt ức gà xào sả ớt': 'uc-ga-xao-sa-ot', 'Bánh mì Sandwich lát': 'banh-mi-lat', 'Sinh tố bơ, có đường, có sữa đặc': 'sinh-to-bo', 'Quả chuối già': 'chuoi', 'Sữa tươi tiệt trùng ít đường Dalatmilk (DaLat milk)': 'dalatmilk', 'Trứng gà công nghiệp, ốp la': 'trung-op-la', 'Cơm gà nướng + ốp la': 'com-ga-nuong-op-la', 'Cơm đùi gà góc tư nướng + ốp la (ước tính)': 'com-ga-nuong-op-la'
 };
 for (const x of CAT) if (CAT_IMG[x.name]) x.img = 'img/' + CAT_IMG[x.name] + '.jpg';
 const CATMAP = Object.fromEntries(CAT.map(x => [x.id, x]));
