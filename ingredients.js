@@ -218,14 +218,13 @@ const CAT_W = [
 ,
   { name: 'Nước ép ổi (ước tính, ly L)', unit: 'ml', kcal: 55, p: 0.4, c: 13, f: 0.1, sv: { n: 'Ly L (~500 ml)', g: 500 }, cat: 'drink', src: 'T',
     m: { fib: 0.6, sug: 11, vA: 8, vB5: 0.1, vB9: 12, vC: 57, vE: 0.2, vK: 0.7, vPP: 0.3, bca: 94, ca: 5, cu: 0.01, fol: 12, fe: 0.1, lyc: 1300, mgm: 5, mn: 0.05, p: 10, kal: 104, se: 0.15, zn: 0.2 } }
-,
-  { name: 'Bánh gạo One One vị ngọt dịu (ước tính)', unit: 'g', kcal: 486, p: 4.6, c: 70, f: 20, sv: { n: 'Gói nhỏ (10 g)', g: 10 }, cat: 'carb', src: 'T',
-    m: { chol: 0, salt: 0.6 } }];
+
+];
 for (const w of CAT_W) CAT.unshift({ id: slugId(w.name), type: 'food', src: 'W', ...w });
 /* Ảnh món (cắt từ app Wao, lưu trong thư mục img/) — gắn theo tên món */
 const CAT_IMG = {
   'Củ khoai lang, ruột vàng, luộc': 'khoai', 'Quả ổi ruột trắng (nguyên trái)': 'oi', 'Bắp cải trắng': 'bapcai',
-  'Phở gà': 'pho', 'Phở thập cẩm (ước tính, tô 45k)': 'pho', 'Nước ép ổi (ước tính, ly L)': 'ep-oi', 'Bánh gạo One One vị ngọt dịu (ước tính)': 'banh-gao-one-one', 'Sữa chua có đường Nuti milk (NutiMilk)': 'nutimilk', 'Cơm gà Hội An': 'com', 'Sữa chua vị tự nhiên TH True Yogurt': 'th',
+  'Phở gà': 'pho', 'Phở thập cẩm (ước tính, tô 45k)': 'pho', 'Nước ép ổi (ước tính, ly L)': 'ep-oi', 'Bánh gạo vị ngọt dịu One One': 'banh-gao-one-one', 'Sữa chua có đường Nuti milk (NutiMilk)': 'nutimilk', 'Cơm gà Hội An': 'com', 'Sữa chua vị tự nhiên TH True Yogurt': 'th',
   'Nước tăng lực hương dâu Sting (Sting)': 'sting', 'Cà phê sữa đá': 'ca-phe-sua-da', 'Thịt ức gà xào sả ớt': 'uc-ga-xao-sa-ot', 'Bánh mì Sandwich lát': 'banh-mi-lat', 'Quả chuối già': 'chuoi', 'Sữa tươi tiệt trùng ít đường Dalatmilk (DaLat milk)': 'dalatmilk', 'Trứng gà công nghiệp, ốp la': 'trung-op-la', 'Cơm gà nướng + ốp la': 'com-ga-nuong-op-la', 'Cơm đùi gà góc tư nướng + ốp la (ước tính)': 'com-ga-nuong-op-la'
 };
 for (const x of CAT) if (CAT_IMG[x.name]) x.img = 'img/' + CAT_IMG[x.name] + '.jpg';
