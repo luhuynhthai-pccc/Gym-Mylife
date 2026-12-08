@@ -225,7 +225,7 @@ for (const w of CAT_W) CAT.unshift({ id: slugId(w.name), type: 'food', src: 'W',
 /* Ảnh món (cắt từ app Wao, lưu trong thư mục img/) — gắn theo tên món */
 const CAT_IMG = {
   'Củ khoai lang, ruột vàng, luộc': 'khoai', 'Quả ổi ruột trắng (nguyên trái)': 'oi', 'Bắp cải trắng': 'bapcai',
-  'Phở gà': 'pho', 'Phở thập cẩm (ước tính, tô 45k)': 'pho', 'Nước ép ổi (ước tính, ly L)': 'ep-oi', 'Bánh gạo One One vị ngọt dịu (ước tính)': 'banh-gao-one-one', 'Cơm gà Hội An': 'com', 'Sữa chua vị tự nhiên TH True Yogurt': 'th',
+  'Phở gà': 'pho', 'Phở thập cẩm (ước tính, tô 45k)': 'pho', 'Nước ép ổi (ước tính, ly L)': 'ep-oi', 'Bánh gạo One One vị ngọt dịu (ước tính)': 'banh-gao-one-one', 'Sữa chua có đường Nuti milk (NutiMilk)': 'nutimilk', 'Cơm gà Hội An': 'com', 'Sữa chua vị tự nhiên TH True Yogurt': 'th',
   'Nước tăng lực hương dâu Sting (Sting)': 'sting', 'Cà phê sữa đá': 'ca-phe-sua-da', 'Thịt ức gà xào sả ớt': 'uc-ga-xao-sa-ot', 'Bánh mì Sandwich lát': 'banh-mi-lat', 'Quả chuối già': 'chuoi', 'Sữa tươi tiệt trùng ít đường Dalatmilk (DaLat milk)': 'dalatmilk', 'Trứng gà công nghiệp, ốp la': 'trung-op-la', 'Cơm gà nướng + ốp la': 'com-ga-nuong-op-la', 'Cơm đùi gà góc tư nướng + ốp la (ước tính)': 'com-ga-nuong-op-la'
 };
 for (const x of CAT) if (CAT_IMG[x.name]) x.img = 'img/' + CAT_IMG[x.name] + '.jpg';
