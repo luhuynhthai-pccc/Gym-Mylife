@@ -227,8 +227,8 @@ const CAT_W = [
   { name: 'Bún cá Châu Đốc (thêm cá, chả cá bột)', unit: 'g', kcal: 64.3945, p: 4.4827, c: 8.3535, f: 1.4587, sv: { n: 'Tô (thêm ~50 g cá, ~40 g chả cá bột)', g: 702.7 }, cat: 'dish', src: 'T',
     ings: ['Nước lọc', 'Giá đậu xanh', 'Nước mắm cá', 'Hạt nêm', 'Mắm ruốc', 'Bún tươi', 'Cá lóc', 'Thêm cá (~50 g)', 'Chả cá bột (~40 g)'],
     m: { fib: 0.3415, chol: 17.3331, salt: 0.3095, vA: 0.8823, vB1: 0.0188, vB12: 0.1637, vB2: 0.0242, vB9: 1.1812, vC: 3.3727, vK: 0.0996, vPP: 0.8112, bca: 0.1281, ca: 27.437, cu: 0.0164, fol: 1.1812, fe: 0.2803, mgm: 7.3289, mn: 0.0854, p: 55.9698, kal: 55.8844, se: 3.6716, zn: 0.1067 } },
-  { name: 'Trà ổi hồng', unit: 'g', kcal: 46.4893, p: 0.1924, c: 11.6063, f: 0, sv: { n: 'Ly (không topping)', g: 312 }, cat: 'drink',
-    m: { fib: 0.1924, sug: 11.4139, salt: 0, vC: 13.4979, cu: 0.001892, mgm: 0.513, mn: 0.0962, kal: 20.7118 } }
+  { name: 'Trà ổi hồng', unit: 'g', kcal: 29.0, p: 0.12, c: 7.24, f: 0, sv: { n: 'Ly 500 ml (không topping)', g: 500 }, cat: 'drink',
+    m: { fib: 0.12, sug: 7.12, salt: 0, vC: 8.42, cu: 0.00118, mgm: 0.32, mn: 0.06, kal: 12.92 } }
 
 ];
 for (const w of CAT_W) CAT.unshift({ id: slugId(w.name), type: 'food', src: 'W', ...w });
