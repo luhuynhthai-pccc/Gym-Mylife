@@ -219,7 +219,10 @@ const CAT_W = [
   { name: 'Nước ép ổi (ước tính, ly L)', unit: 'ml', kcal: 55, p: 0.4, c: 13, f: 0.1, sv: { n: 'Ly L (~500 ml)', g: 500 }, cat: 'drink', src: 'T',
     m: { fib: 0.6, sug: 11, vA: 8, vB5: 0.1, vB9: 12, vC: 57, vE: 0.2, vK: 0.7, vPP: 0.3, bca: 94, ca: 5, cu: 0.01, fol: 12, fe: 0.1, lyc: 1300, mgm: 5, mn: 0.05, p: 10, kal: 104, se: 0.15, zn: 0.2 } },
   { name: 'Sinh tố bơ, có đường, có sữa đặc', unit: 'g', kcal: 84, p: 0.675, c: 12.575, f: 3.55, sv: { n: 'Ly', g: 400 }, cat: 'drink',
-    m: { fib: 1.825, sug: 10.375, salt: 0, vA: 3.95, vB1: 0.025, vB2: 0.05, vC: 5.525, vPP: 0.55, bca: 20.9, ca: 15.9, cu: 0.525, fe: 0.35, mgm: 0.95, p: 19.425, kal: 0.15, se: 0.05 } }
+    m: { fib: 1.825, sug: 10.375, salt: 0, vA: 3.95, vB1: 0.025, vB2: 0.05, vC: 5.525, vPP: 0.55, bca: 20.9, ca: 15.9, cu: 0.525, fe: 0.35, mgm: 0.95, p: 19.425, kal: 0.15, se: 0.05 } },
+  { name: 'Bún cá Châu Đốc (thêm cá, chả cá bột)', unit: 'g', kcal: 64.3945, p: 4.4827, c: 8.3535, f: 1.4587, sv: { n: 'Tô (thêm ~50 g cá, ~40 g chả cá bột)', g: 702.7 }, cat: 'dish', src: 'T',
+    ings: ['Nước lọc', 'Giá đậu xanh', 'Nước mắm cá', 'Hạt nêm', 'Mắm ruốc', 'Bún tươi', 'Cá lóc', 'Thêm cá (~50 g)', 'Chả cá bột (~40 g)'],
+    m: { fib: 0.3415, chol: 17.3331, salt: 0.3095, vA: 0.8823, vB1: 0.0188, vB12: 0.1637, vB2: 0.0242, vB9: 1.1812, vC: 3.3727, vK: 0.0996, vPP: 0.8112, bca: 0.1281, ca: 27.437, cu: 0.0164, fol: 1.1812, fe: 0.2803, mgm: 7.3289, mn: 0.0854, p: 55.9698, kal: 55.8844, se: 3.6716, zn: 0.1067 } }
 
 ];
 for (const w of CAT_W) CAT.unshift({ id: slugId(w.name), type: 'food', src: 'W', ...w });

@@ -469,6 +469,7 @@ function detailSheet(f, entry) {
     <button class="ntoggle" id="ntg" aria-expanded="false">Hiển thị giá trị dinh dưỡng ${ICON.down}</button>
     <div id="ntab" class="ntab" hidden></div>
     ${f.type === 'recipe' && f.ing?.length ? `<h3 style="margin-top:22px">Nguyên liệu</h3><div class="chips">${f.ing.map(i => { const x = food(i.id); return x ? `<span class="chip">${esc(x.name)} · ${f0(i.g)} ${esc(x.unit)}</span>` : ''; }).join('')}</div>` : ''}
+    ${f.ings?.length ? `<h3 style="margin-top:22px">Nguyên liệu</h3><div class="chips">${f.ings.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div>` : ''}
     <div class="seg" style="margin-top:16px">${known ? (f.type === 'recipe' ? '<button class="pill" id="editr">Sửa công thức</button>' : `<button class="pill" id="editf">${f.cat ? 'Sửa thành bản của tôi' : 'Sửa thông tin thực phẩm'}</button>`) : ''}${entry ? '<button class="pill" id="del" style="color:var(--pro)">Xóa khỏi nhật ký</button>' : ''}</div>
     <div class="dfoot">
       <div class="lab">Khẩu phần tùy chỉnh</div>
