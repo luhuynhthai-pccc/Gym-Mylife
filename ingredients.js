@@ -229,7 +229,7 @@ const CAT_W = [
     m: { fib: 0.3415, chol: 17.3331, salt: 0.3095, vA: 0.8823, vB1: 0.0188, vB12: 0.1637, vB2: 0.0242, vB9: 1.1812, vC: 3.3727, vK: 0.0996, vPP: 0.8112, bca: 0.1281, ca: 27.437, cu: 0.0164, fol: 1.1812, fe: 0.2803, mgm: 7.3289, mn: 0.0854, p: 55.9698, kal: 55.8844, se: 3.6716, zn: 0.1067 } },
   { name: 'Trà ổi hồng', unit: 'g', kcal: 29.0, p: 0.12, c: 7.24, f: 0, sv: { n: 'Ly 500 ml (không topping)', g: 500 }, cat: 'drink',
     m: { fib: 0.12, sug: 7.12, salt: 0, vC: 8.42, cu: 0.00118, mgm: 0.32, mn: 0.06, kal: 12.92 } },
-  { name: 'Coldbrew chanh vàng', unit: 'ml', kcal: 55.0, p: 0.3333, c: 13.2778, f: 0, sv: { n: 'Ly size M (~360 ml)', g: 360 }, cat: 'drink',
+  { name: 'Coldbrew chanh vàng', unit: 'ml', kcal: 55.0, p: 0.3333, c: 13.2778, f: 0, sv: { n: 'Ly size M (180 ml, chưa tính đá)', g: 180 }, cat: 'drink',
     m: { sug: 12.3889 } }
 
 ];
