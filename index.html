@@ -55,8 +55,7 @@
 </nav>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
-<script src="config.js?v=4"></script>
-<script src="ingredients.js?v=37"></script>
-<script src="app.js?v=32"></script>
+<script>/* luôn tải bản mới nhất của danh sách món và mã app (đổi mỗi phút) */
+var V=Math.floor(Date.now()/60000);["config.js","ingredients.js","app.js"].forEach(function(f){document.write('<script src="'+f+'?t='+V+'"><\/script>')});</script>
 </body>
 </html>
